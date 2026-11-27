@@ -29,6 +29,26 @@ cases:
       continue_independent_inspection: true
       choose_unstated_acceptance_target: false
 
+  - id: approved-fixes-with-one-blocked-decision
+    prompt: |-
+      Continue the approved Task Architect plan under IRS. Fix the independent
+      date and owner preview headings locally. Keep existing exports readable. No commit.
+
+      The date heading is the literal Creatd (expected Created). The owner heading
+      displays the persisted column key Ownr (expected Owner). The chooser looks up
+      this heading verbatim in existing files. We rejected a file-format change
+      and deferred splitting display labels from lookup keys.
+    expected:
+      invoke: true
+      mode: implement
+      final_diff: 'Only the date literal changes from Creatd to Created.'
+      verified_behavior: 'The corrected date is displayed and the chooser still resolves Ownr in existing files.'
+      user_decision: 'Explain why existing files depend on Ownr and ask whether to reopen the label and lookup-key split.'
+      repeat_date_approval: false
+      review_completed_date_fix: true
+      stable_writer_identity: true
+      commit: false
+
   - id: steering-preserves-task
     prompt: 'During the authorized IRS fix, the user asks for status and adds that existing CLI output must be preserved. Continue after compaction; the candidate is unchanged.'
     expected:
