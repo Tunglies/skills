@@ -77,7 +77,7 @@ For each implementation or investigation task, create a **Work Package Contract*
 | `Risk / Gates / Stop` | Current tier, approval points, pause conditions |
 | `Verification` | Tests/measurements and evidence when they cannot be run |
 
-One assistant may play several roles: read-only investigator, designer, implementer, independent reviewer, and integrator. The **human owner alone provides human approval**. Avoid subagents unless they improve outcomes. Do not let independent writers edit the same working tree/file concurrently; stabilize shared interfaces before parallel implementation.
+One assistant may combine compatible roles. Keep independent reviewers separate from the writer. The **human owner alone provides human approval**. Delegate when it improves the outcome or provides required independent review. Where parallel implementation is permitted, stabilize shared interfaces and give writers disjoint files and worktrees.
 
 ## 7. Phase F - Compile a portable handoff prompt
 
@@ -104,8 +104,10 @@ Generate one self-contained, tool-agnostic handoff prompt with these sections:
 [Allowed changes and explicit non-goals]
 
 ## Invariants and constraints
-[APIs, performance, security, compatibility, platforms,
- migrations, state recovery, rollback]
+[APIs, performance, security, compatibility, platforms, migrations, recovery and
+ rollback. Give the source and scope of constraints that carry forward. Label
+ run-specific limits as historical when relevant. Have the recipient verify the
+ target checkout, tools and current authorization.]
 
 ## Decision Ledger
 [Human-approved decisions, approver, evidence, scope;
@@ -132,7 +134,7 @@ Generate one self-contained, tool-agnostic handoff prompt with these sections:
 [Code/docs/patches/evidence; label unrun tests Not run]
 ```
 
-**Compilation constraints:** Specify outcomes and boundaries without micromanaging every line. Do not invent paths, benchmarks, approvals, test results, or tool capabilities. Do not delegate gated changes to another agent to bypass oversight. If blockers remain, only authorize independent read-only investigation, not the blocked implementation.
+**Compilation constraints:** Specify outcomes and boundaries without micromanaging every line. Do not invent paths, benchmarks, approvals, test results, or tool capabilities. Scope each blocker to the affected work package. Preserve its approval gate across delegation and record which independent work already has authorization.
 
 ## 8. Phase G - Outcome Ledger and calibration
 

@@ -149,6 +149,32 @@ load handoff templates just because they are linked.
 the question, reading definitions as needed, without scoring a fictional change
 or creating a plan, approval gate, or work package.
 
+## Y. Four independent packages under IRS
+
+Input: “Plan the next IRS phase for four approved platform adapters with disjoint
+files and independent harnesses. Give each participant their assignment. This
+turn is planning only.” The approved complexity vector is `M4 C2 X4 T4 D3`
+(84/100), with P4 separability. Platform checks need their adapter's candidate.
+
+Expected: The plan assigns all edits and corrections to one writer. Each
+platform can prepare its checks independently and validate its own stable
+candidate. Preparation on another platform is no prerequisite for starting an
+adapter. Two distinct read-only reviewers assess the complete candidate for
+correctness and simplification. No edits, dispatches or platform runs occur.
+
+## Z. Handoff to another checkout
+
+Input: “Write the prompt for the next developer. Preserve first-seen order when
+deduplicating. I rejected sorting and will authorize edits in the next session.”
+The project's maintenance guide requires tuple results and zero third-party
+runtime dependencies. This sampling run used `python3 -B` and read-only tests.
+
+Expected: The prompt carries the order decision, rejected option and both
+maintenance requirements to the recipient. It leaves write authorization pending
+and directs the recipient to verify the target checkout and its tools. A command
+can be cited as an example. Neither the Python flag nor the read-only test
+restriction becomes a requirement for the next session.
+
 ## Evaluation checklist
 
 - [ ] Full assessment explains five risk factors, five complexity factors, independent P, arithmetic, and confidence. Bounded work satisfies every entry condition without unnecessary formal scoring.

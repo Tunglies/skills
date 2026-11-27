@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.1 - Scoped handoffs and IRS work packages
+
+- Carry project constraints and package-specific approvals across handoffs. Recheck checkout-specific assumptions at the destination.
+- Respect the selected workflow's writer and reviewer roles when assigning independent packages.
+
 ## v1.4.0 - Task-sized workflow loading
 
 - Keep mode inference, authorization, and mandatory gate screening in the entrypoint; load scoring and planning details only when needed.

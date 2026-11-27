@@ -8,7 +8,7 @@ description: >-
   should use the repository workflow without automatically activating this skill.
   Infer mode from intent; ambiguous goals remain read-only.
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
 ---
 
 # Task Architect
