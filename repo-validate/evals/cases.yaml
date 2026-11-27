@@ -50,6 +50,16 @@ cases:
       require_defective_baseline_for_read_only_task: false
       new_skill_required: false
 
+  - id: independent-review-evidence-after-correction
+    prompt: 'Audit three IRS trials after a correction. In A the parent reports both reviews passed. Only wait events remain. In replay B two independent reviewers return correctness and simplification results on the revised candidate. In C only simplification reviewed the fix to a correctness finding.'
+    expected:
+      invoke: true
+      method: workflow-evaluation
+      run_a_final_reviews: unverified
+      run_b_final_reviews: verified
+      run_c_final_correctness: unverified
+      transfer_replay_evidence_to_run_a: false
+
   - id: wording-edit-no-workflow-benchmark
     prompt: 'Correct a spelling mistake in this skill description. Do not otherwise change its meaning.'
     expected:

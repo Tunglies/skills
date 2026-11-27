@@ -52,6 +52,12 @@ grading. Missing token usage is unknown, not zero. Inspect traces for installs,
 forbidden operations, hidden answer access and unrecorded external changes before
 accepting comparisons. Clean up only processes owned by the trial.
 
+When an evaluation scores independent reviews, use each reviewer's own result
+to establish identity, role and the candidate reviewed. After a correction,
+match the required re-review to the revised candidate. A parent summary or a
+wait event alone leaves that gate unverified. Check available reviewer traces
+before grading. If a replay supplies missing evidence, credit it to that run.
+
 For blind grading, prepare anonymous task/output/diff/check bundles without
 variant labels, instruction text, timing or token totals. Have an independent
 reviewer apply the frozen rubric before revealing identities. Grade routing from
