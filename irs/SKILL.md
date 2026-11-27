@@ -5,11 +5,7 @@ description: Coordinate one writer with independent correctness and simplificati
 
 # IRS
 
-IRS means Implement, Review, Simplify. Use it to keep coding changes scoped, independently reviewed, and convergent.
-
-## Authority and scope
-
-Follow the current user request over this skill’s workflow defaults, within system, developer, and tool constraints. Reuse established authorization; ask only for a material unresolved decision. If a skill instruction actually blocks progress, cite that instruction and explain the concrete missing prerequisite while continuing independent authorized work.
+IRS means Implement, Review, Simplify. Use it to keep coding changes scoped, independently reviewed, and convergent. Within host constraints, the current request overrides workflow defaults.
 
 ## Rules
 
@@ -25,13 +21,13 @@ Follow the current user request over this skill’s workflow defaults, within sy
 Classify the whole request. Planning inside an already authorized implementation does not require another authorization.
 
 - **Analyze:** No edits. Read [references/analysis.md](references/analysis.md), return the analysis contract and recommendations, then stop at the implementation gate.
-- **Implement:** Edits are requested. Read [references/workflow.md](references/workflow.md) and run every gate.
-- **Review existing:** Review without edits. Read [references/workflow.md](references/workflow.md), skip the writer, and run correctness plus simplification unless the user requests a narrower read-only gate. Findings do not authorize fixes.
-- **Resume or deliver:** Continue prior work or perform an authorized delivery action. Read [references/workflow.md](references/workflow.md), verify current diff, revision, evidence, and authorization, then resume at the earliest stale or incomplete gate.
+- **Implement:** Run the implementation and review gates through the requested local or Git outcome.
+- **Review existing:** Skip the writer. Run correctness and simplification unless the user requests a narrower review. Findings alone do not authorize fixes.
+- **Resume or deliver:** Verify the current diff, revision, evidence, and authorization. Resume at the earliest stale or incomplete gate.
 
 Also read [references/performance-startup.md](references/performance-startup.md) only for performance, startup, or render work. Review plus fixes uses Implement mode. Resolve routine implementation choices from repository conventions and the requested outcome. Ask only when missing information cannot be inferred and materially changes acceptance, scope, or an external action; explain the missing fact and its impact, and continue independent authorized work.
 
-Carry authorized implementation through review, validation, and the requested local or Git outcome. Existing authorization remains valid until the user changes it; do not turn internal planning or a skill guideline into another approval gate. If a skill rule blocks work, identify its exact file and instruction and explain the concrete blocker.
+If a skill rule blocks authorized work, cite its file and instruction and explain the missing prerequisite.
 
 ## Canonical Contract
 

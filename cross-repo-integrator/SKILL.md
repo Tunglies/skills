@@ -5,11 +5,7 @@ description: Coordinate source and consumer revisions, dependency wiring, valida
 
 # Cross-Repository Integrator
 
-Keep a multi-repository change coherent from source contract through consumer proof and delivery order.
-
-## Authority and scope
-
-Follow the current user request over this skill’s workflow defaults, within system, developer, and tool constraints. Reuse established authorization; ask only for a material unresolved decision. If a skill instruction actually blocks progress, cite that instruction and explain the concrete missing prerequisite while continuing independent authorized work.
+Keep a multi-repository change coherent from source contract through consumer proof and delivery order. Within host constraints, the current request overrides workflow defaults.
 
 ## Rules
 
@@ -18,9 +14,9 @@ Follow the current user request over this skill’s workflow defaults, within sy
 - Distinguish temporary development wiring from deliverable dependency state. Remove temporary path, link, patch, replace, or local checkout wiring before final delivery unless the user explicitly makes it the deliverable.
 - Use a topological implementation and delivery order. Land source before consumer when the changed contract or reachable revision requires it.
 - Regenerate manifests and locks when necessary for the authorized dependency update, inspect the result, and explain version changes. Do not infer authorization for history rewrites, commits, pushes, PRs, tags, publication, or release.
-- Never infer whole-workspace authorization from permission to change one repository.
+- Reuse the user's authorization for each repository and action. Permission for one repository does not extend to the whole workspace.
 - Use one coordinated contract and designated writer for dependent edits. Use IRS when available for its independent review workflow. If unavailable, retain scope, ownership, graph, and evidence directly; continue authorized implementation and disclose missing reviews. If the user explicitly requires IRS gates, do not claim readiness until those gates are satisfied.
-- Record an intermediate source checkpoint when a consumer requires a newly reachable source identity. Block only the dependent resolution or delivery when authorization or reachability is missing; continue independent authorized local work.
+- Record an intermediate source checkpoint when a consumer needs a newly reachable revision. For a blocked transition, cite the applicable rule and missing prerequisite. Continue independent authorized local work.
 
 ## Choose One Mode
 

@@ -5,11 +5,7 @@ description: Plan, run, or audit revision-bound validation, performance claims, 
 
 # Repository Validation
 
-Select and report the smallest credible validation set for the actual change and its risk.
-
-## Authority and scope
-
-Follow the current user request over this skill’s workflow defaults, within system, developer, and tool constraints. Reuse established authorization; ask only for a material unresolved decision. If a skill instruction actually blocks progress, cite that instruction and explain the concrete missing prerequisite while continuing independent authorized work.
+Select and report the smallest credible validation set for the actual change and its risk. Within host constraints, the current request overrides workflow defaults.
 
 ## Rules
 
@@ -18,7 +14,7 @@ Follow the current user request over this skill’s workflow defaults, within sy
 - Classify evidence as static, unit, integration, runtime, platform, device, or production. Never promote one class into another.
 - Classify failures as introduced, pre-existing, environment, or unknown only when evidence supports the label.
 - Validation alone does not authorize fixes. Return failures to the implementation owner when fixes are already authorized, then resume affected checks; do not end the task at a diagnostic report. Under IRS only its sole writer edits. A standalone implementation owner may continue its authorized fix without activating IRS merely for validation. Never delete user artifacts or weaken checks to obtain a pass.
-- Report skipped, unavailable, flaky, and unperformed checks as gaps rather than passes.
+- Report skipped, unavailable, flaky, and unperformed checks as gaps. If a rule blocks a requested check, cite it and the missing prerequisite, then continue independent authorized checks.
 - Keep the ledger in the response or active IRS contract by default. Do not create or modify a ledger file unless the user explicitly authorizes a durable path.
 
 ## Choose One Mode

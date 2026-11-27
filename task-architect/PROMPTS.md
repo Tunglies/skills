@@ -31,24 +31,10 @@ These select `investigate`, `review`, `handoff`, `execute`, and `execute` respec
 ## Optional explicit overrides
 
 ```text
-$task-architect --mode=investigate Trace why system proxy settings are sometimes not restored on Windows.
+$task-architect --mode=plan Fix the parser regression described above.
 ```
 
-```text
-$task-architect --mode=handoff
-```
-
-`handoff` uses approved decisions from the available conversation. If that context is missing, request only the minimum missing decisions; never invent prior human approval.
-
-```text
-$task-architect --mode=review Check the current branch for cross-platform regressions and unnecessary abstractions.
-```
-
-```text
-$task-architect --mode=execute Implement option B within the scope I just approved.
-```
-
-`execute` expresses intent but does not bypass human gates, missing permissions, or blocking decisions.
+The override limits this turn to planning. Use `--mode=handoff` alone when the conversation already identifies the task and its decisions. An explicit `execute` still requires the relevant approvals.
 
 ## Update decisions without re-invocation
 

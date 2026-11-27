@@ -5,15 +5,11 @@ description: Capture, resume, or close durable development state for cross-sessi
 
 # Development Handoff
 
-Preserve enough revision-bound state that the next worker can continue at the first stale or incomplete gate without reconstructing the task.
-
-## Authority and scope
-
-Follow the current user request over this skill’s workflow defaults, within system, developer, and tool constraints. Reuse established authorization; ask only for a material unresolved decision. If a skill instruction actually blocks progress, cite that instruction and explain the concrete missing prerequisite while continuing independent authorized work.
+Preserve enough revision-bound state that the next worker can continue at the first stale or incomplete gate without reconstructing the task. Within host constraints, the current request overrides workflow defaults.
 
 ## Rules
 
-- Treat the handoff as coordination state, not new authorization. Preserve authorization already established in the live conversation; a historical record alone cannot grant additional edits or external actions.
+- Use the live request to establish scope and reuse its authorization. A historical handoff alone cannot grant additional edits or external actions. If a rule blocks continuation, cite it and the missing prerequisite, then continue independent authorized work.
 - Re-read live repository state before trusting a record. Mark drift explicitly; never silently rewrite historical evidence to match current state.
 - Keep handoff records outside worktrees by default. Prefer a user path or established convention; otherwise use `${CODEX_HOME:-$HOME/.codex}/handoffs`.
 - Read before writing. Update only the record that unambiguously belongs to this task; create a distinct record on collision and never overwrite unrelated state.
