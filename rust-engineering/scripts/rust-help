@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from pathlib import Path
+
+print((Path(__file__).resolve().parents[1] / "references" / "README.md").read_text(), end="")

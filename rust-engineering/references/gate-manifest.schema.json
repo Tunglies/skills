@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local Rust gate manifest",
+  "type": "object",
+  "required": ["schema_version", "workflow_version", "target", "authorization", "depth", "budget", "candidate", "outcome", "feedback_iterations", "required_gates", "risks", "gates"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "workflow_version": {"const": "5.1"},
+    "target": {"type": "string", "minLength": 1},
+    "authorization": {
+      "type": "object",
+      "required": ["mode", "scope"],
+      "properties": {
+        "mode": {"enum": ["HARDEN", "VERIFY", "REMEDIATE", "DISCOVER"]},
+        "scope": {"type": "string", "minLength": 1}
+      }
+    },
+    "depth": {"enum": ["default", "deep"]},
+    "budget": {
+      "type": "object",
+      "required": ["seconds", "expired", "deadline_unix"],
+      "properties": {
+        "seconds": {"type": "integer", "minimum": 1},
+        "expired": {"type": "boolean"},
+        "deadline_unix": {"type": "integer", "minimum": 1}
+      }
+    },
+    "allocation": {
+      "type": "object",
+      "required": ["verification_seconds", "checkpoint_seconds"],
+      "properties": {
+        "verification_seconds": {"type": "integer", "minimum": 1},
+        "checkpoint_seconds": {"type": "integer", "minimum": 1}
+      }
+    },
+    "tool_probes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["command", "paths", "environment", "exit", "version", "output", "status"],
+        "properties": {
+          "command": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "paths": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+          "environment": {"$ref": "#/$defs/sha256"},
+          "exit": {"type": ["integer", "null"]},
+          "version": {"type": "string"},
+          "output": {"type": "string"},
+          "status": {"enum": ["AVAILABLE", "UNAVAILABLE", "ERROR"]}
+        }
+      }
+    },
+    "preflight": {
+      "type": "object",
+      "required": ["path", "sha256", "candidate"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "candidate": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "capability_audit": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+    "report_metadata": {"type": "object"},
+    "candidate": {"$ref": "#/$defs/sha256"},
+    "outcome": {"enum": ["PENDING", "PARTIAL", "BLOCKED", "VERIFIED", "INTEGRATED"]},
+    "feedback_iterations": {"type": "integer", "minimum": 0, "maximum": 2},
+    "repair_history": {
+      "type": "array", "maxItems": 2,
+      "items": {"oneOf": [{"type": "object", "required": ["historical"], "properties": {"historical": {"const": true}}, "additionalProperties": false}, {
+        "type": "object",
+        "required": ["resolved", "new_required", "new_risks", "repeated", "substantive_progress", "review_identity_changed"],
+        "properties": {
+          "resolved": {"$ref": "#/$defs/ids"},
+          "new_required": {"$ref": "#/$defs/ids"},
+          "new_risks": {"$ref": "#/$defs/ids"},
+          "repeated": {"$ref": "#/$defs/ids"},
+          "substantive_progress": {"type": "boolean"},
+          "review_identity_changed": {"type": "boolean"}
+        }
+      }]}
+    },
+    "required_gates": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "contract", "risk", "method", "durable_check", "positive", "negative", "bounds", "limitations"],
+        "additionalProperties": {"type": "string"}
+      }
+    },
+    "gates": {"type": "object", "additionalProperties": {"$ref": "#/$defs/gate"}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "gate": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["PASS", "PARTIAL", "PENDING", "BLOCKED", "NOT_APPLICABLE"]},
+        "reason": {"type": "string"},
+        "next_action": {"type": "string"},
+        "reopened": {"type": "string"},
+        "high_relevance": {"type": "boolean"},
+        "strategy": {"enum": ["automated", "project-runner", "manual"]},
+        "execution_backed": {"type": "boolean"},
+        "historical_evidence": {"type": "array", "items": {"type": "object"}},
+        "mutation_outcome": {
+          "type": "object",
+          "required": ["raw", "outcomes_file", "format", "timeouts"],
+          "properties": {
+            "raw": {"type": "string"},
+            "outcomes_file": {"type": "string"},
+            "format": {"enum": ["cargo-mutants", "project-runner"]},
+            "timeouts": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["mutant"],
+                "properties": {
+                  "mutant": {"type": "string"},
+                  "replay": {"type": "string"},
+                  "configuration": {"type": "string"},
+                  "expected_rejection": {"type": "string"}
+                }
+              }
+            }
+          }
+        },
+        "review": {"enum": ["independent", "inline"]},
+        "limitation": {"type": "string"},
+        "execution": {"enum": ["scratch", "checkout"]},
+        "applicability": {
+          "type": "object",
+          "required": ["kind", "reason", "basis"],
+          "properties": {
+            "kind": {"enum": ["OUT_OF_SCOPE", "NO_APPLICABLE_RISK"]},
+            "reason": {"type": "string"},
+            "basis": {"type": "string"},
+            "mechanisms": {
+              "type": "object",
+              "required": ["atomics_cas", "claim_release", "transactions", "resource_lifecycle", "component_models", "conditional_adapters", "tokio_waiters"],
+              "additionalProperties": {
+                "type": "object",
+                "required": ["disposition", "basis"],
+                "properties": {
+                  "disposition": {"enum": ["ABSENT", "OUT_OF_SCOPE", "RUNTIME_ONLY", "MODELABLE", "BLOCKED"]},
+                  "basis": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        },
+        "inputs": {
+          "type": "object",
+          "required": ["files", "toolchain", "tools", "features", "flags", "target", "parameters", "bounds"],
+          "properties": {
+            "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha256"}},
+            "toolchain": {"type": "string"},
+            "tools": {"type": "object"},
+            "features": {"type": "array"},
+            "flags": {"type": "array"},
+            "target": {"type": "string"},
+            "parameters": {"type": "object"},
+            "bounds": {"type": "object"}
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["path", "sha256", "candidate", "fingerprint"],
+            "properties": {
+              "kind": {"enum": ["execution", "assessment"]},
+              "path": {"type": "string"},
+              "sha256": {"$ref": "#/$defs/sha256"},
+              "candidate": {"$ref": "#/$defs/sha256"},
+              "fingerprint": {"$ref": "#/$defs/sha256"},
+              "reuse_reason": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

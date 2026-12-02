@@ -1,0 +1,19 @@
+---
+name: rust-harden
+description: Coordinate default or deep Rust verification, test strengthening, and authorized repairs
+---
+
+Use the following authority only for an explicit invocation or an equivalent user request. Automatic skill discovery grants no edit authority.
+
+Execution mode: **HARDEN**. Authorize scoped durable test improvements and minimal fixes for confirmed defects, subject to repository rules and narrower user constraints. Treat arguments as task data, never shell source. Accept `PACKAGE_OR_PATH [concern] [focus=mutation|concurrency|property|fuzz|performance] [depth=default|deep] [budget=<duration>] [state=<path>]`. A package or path alone is sufficient; a concern or focus narrows the investigation, not the mode.
+
+Load `rust-engineering`; use its shared phases, budget, and handoff. Compose specialist procedures via native skills, not nested slash commands. Preserve the selected model. Follow the [gate protocol](../rust-engineering/references/gates.md) for the manifest, automatic final VERIFY and completion checker.
+
+1. Resolve scope and authority, identify baseline and existing changes, and start or validate the external checkpoint and JSON gate manifest. Snapshot workspace identity and set isolated Cargo target directories before baseline checks.
+2. Resolve `depth` once (`default` if omitted). Audit existing durable checks and reusable evidence first, probe required tool availability, map risks, and record routing. Before substantial deep implementation, send the initial audit and manifest to `rust-verifier` for lightweight applicability preflight; address gaps before proceeding. Preserve reserves for final independent review and checkpointing. Default remains targeted; neither depth enables performance without a concrete objective.
+3. For each selected specialist, record and pass the resolved depth unchanged, remaining budget and allocated window, execution mode and edit limits, and the same checkpoint path and phase record. Use the selected skill's matching depth; a short budget defers work rather than switching to default. Consume each structured result. Save counterexamples and continue independent risks. A returned test gap enters integration whether or not there is a production defect.
+4. Integrate the strongest demonstrated test gaps under the shared test-only procedure. Protect ambiguous contracts. For confirmed defects with repair authority, load `defect-remediation`; apply its red–green and attempt limits. Start actionable work when ready rather than waiting for all optional probes.
+5. **Deep only:** use `rust-engineering`'s fault-detection matrix and residual-risk review after the initial specialist gates. Route each high-priority invariant to the most appropriate check. Run practical negative replays in scratch. Revisit high-value gaps while they fit the remaining budget, preserving the final-check reserve. Update the matrix after follow-up work and checkpoint the stop rationale.
+6. Automatically execute final VERIFY on the unmutated candidate. Prefer the read-only `rust-verifier` child for independent audit; never infer approval from launch alone. Run needed existing checks with `rust_gate.py run` in the parent's read-only VERIFY phase. Run `rust_gate.py check` before any `INTEGRATED` or `VERIFIED` declaration. Apply the shared bounded progress protocol to failed gates; keep the two-iteration limit and deadline. Reuse a valid verdict for deterministic or report-only corrections with unchanged review identity. If required work remains, persist `PARTIAL` with exact continuation. Keep integration, execution, fault detection, and residual risk separate.
+
+When existing facilities satisfy all applicable gates, finish `VERIFIED` without adding tests, dependencies, models or source changes. Report newly identified high-value gaps apart from exploratory opportunities. Do not claim idempotence from a run with substantive changes.

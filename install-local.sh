@@ -2,7 +2,23 @@
 
 set -euo pipefail
 
-repo_root=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+script_path=${BASH_SOURCE[0]}
+while [[ -L $script_path ]]; do
+  link=$(readlink "$script_path")
+  if [[ $link == /* ]]; then
+    script_path=$link
+  else
+    script_path="$(dirname "$script_path")/$link"
+  fi
+done
+repo_root=$(CDPATH='' cd -- "$(dirname -- "$script_path")" && pwd -P)
+
+for arg in "$@"; do
+  case $arg in
+    --client|--rollback|--client=*|--rollback=*)
+      exec python3 -B "$repo_root/adapters/install.py" "$@" ;;
+  esac
+done
 
 mode='link'
 dry_run=0
@@ -13,8 +29,12 @@ usage() {
   cat <<'EOF'
 Usage: ./install-local.sh [options] [skill-name]
 
-Install or replace a skill from this repository.
-Omit skill-name to install every top-level directory containing SKILL.md.
+Rust harness: --client {opencode,codex,antigravity} (repeatable), --dry-run,
+  --migrate-opencode (archive exact audited originals), --sync-antigravity,
+  or --rollback RECEIPT [--dry-run].
+
+Legacy single-root installer: install or replace a skill from this repository.
+Omit skill-name to install the general skills. Use --client for the Rust harness.
 
 Options:
   --link              Link the repository skill into the target (default).
@@ -49,6 +69,12 @@ next_backup_path() {
     suffix=$((suffix + 1))
   done
   printf '%s\n' "$candidate"
+}
+
+is_harness_skill() {
+  local name=$1
+  [[ $name == rust-* && -f "$repo_root/adapters/opencode/commands/rust/${name#rust-}.md" ]] ||
+    grep -Fq "skills/$name/SKILL.md" "$repo_root/adapters/opencode/legacy-sha256.json"
 }
 
 while (($# > 0)); do
@@ -102,6 +128,7 @@ if [[ -z $skill_name ]]; then
     candidate_name=${candidate##*/}
     [[ $candidate_name =~ ^[a-z0-9][a-z0-9-]*$ ]] ||
       die "invalid repository skill name: $candidate_name"
+    is_harness_skill "$candidate_name" && continue
     discovered_skills+=("$candidate_name")
   done
 
@@ -117,6 +144,10 @@ if [[ -z $skill_name ]]; then
 fi
 
 [[ $skill_name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "invalid skill name: $skill_name"
+
+if is_harness_skill "$skill_name"; then
+  die 'use --client for the Rust harness and its adapters'
+fi
 
 source_dir="$repo_root/$skill_name"
 destination="$target_root/$skill_name"
