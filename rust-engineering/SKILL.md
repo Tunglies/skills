@@ -9,7 +9,7 @@ description: Use when scoping, investigating, or verifying Rust work where packa
 
 Make Rust engineering decisions from local, revision-bound evidence. The current top-level command sets the execution mode for all stages and specialists. Exploratory and focused describe scope; a specialist, scratch location, or prior task state cannot switch modes. Repository rules, tool permissions, and narrower user constraints still apply. Outside a Rust command, use the authority explicitly granted by the current request.
 
-Current workflow rules version: **5.1**. This is independent of the checkpoint schema version. For HARDEN and RESUME, follow `references/gates.md` for canonical JSON state, executable probes, deep applicability preflight, shared deadline, final VERIFY and the completion checker.
+Current workflow rules version: **5.2**. This is independent of the checkpoint schema version. For HARDEN and RESUME, follow `references/gates.md` for canonical JSON state, executable probes, deep applicability preflight, shared deadline, final VERIFY and the completion checker.
 
 ### Internal maintainer authority
 
@@ -46,7 +46,7 @@ Inspect existing unit/integration tests, the applicable facilities below, worksp
 | Behavioral logic / weak assertions | `rust-mutation-testing`: runner, configuration and past mutant evidence |
 | Transactions, state machines, numeric boundaries | `rust-property-testing`: property tests, operation generators and reference models |
 | Atomics, synchronization, claims, permits, cancellation, lifecycle | `rust-concurrency-testing`: existing Loom models, synchronization adapters and deterministic schedules |
-| Parsers, codecs, untrusted or structured inputs | `rust-fuzzing` and/or `rust-property-testing`: fuzz targets, corpora and replay fixtures |
+| Parsers, codecs, untrusted or structured inputs | `rust-fuzzing` and/or `rust-property-testing`: fuzz targets, corpora and replay fixtures; the contract's source and the spellings probed per field |
 | Unsafe Rust | Evaluate Miri with a supported installed toolchain and compatible existing tests; record unsupported cases |
 | Concrete performance objective | `rust-performance`: benchmarks and comparable baseline |
 | Reproducible violation of an established contract | `defect-remediation` only when production repairs are authorized |
@@ -57,7 +57,7 @@ Record a decision for each high-relevance method: run, substitute with equivalen
 
 ### Deep cross-verification and residual-risk review
 
-1. Build the fault-detection matrix from the risk audit. For every high-priority invariant, record its priority, responsible method and durable test/model, normal-code result, named plausible fault and faulty-code result when practical, and remaining limitations. Identify the candidate, exact commands, configuration, exit status, assertion and artifact references. An unrun or missing check needs an explicit reason; a durable integration or successful tool invocation is not fault-detection evidence.
+1. Build the fault-detection matrix from the risk audit. For every high-priority invariant, record its priority, responsible method and durable test/model, normal-code result, named plausible fault and faulty-code result when practical, and remaining limitations. For every row record the contract source (`specification`, `captured-inputs`, `other-implementation`, `callers-and-tests` or `implementation-only`); a specification is a document or standard written independently of this code. A row whose strongest source is `callers-and-tests` or `implementation-only` also records `inputs_probed`, and an `implementation-only` row names that source in `limitations`. For a function that decodes external input, only a specification, captured real inputs or another implementation of the same format count as its source; without any of them the row is `implementation-only`. Such a row records `inputs_probed` under every source: each field's accepted spellings (for numbers: integer, fraction, exponent and sign; for separators: surrounding spaces, quoting, case, a missing or repeated field) and an unrecognized spelling (overflow or non-numeric), with what it returns (a named error, `None` or a default). Identify the candidate, exact commands, configuration, exit status, assertion and artifact references. An unrun or missing check needs an explicit reason; a durable integration or successful tool invocation is not fault-detection evidence.
 2. Match each fault to the configuration that can exercise it. Keep ordinary `cargo-mutants` coverage separate from `cfg(loom)`-specific replays and Tokio schedule tests. Reuse matching evidence; do not run every mutant in every configuration. All fault injection stays in isolated disposable scratch space. Require a normal-code pass and a viable faulty-code replay that fails at the expected assertion. A surviving fault prompts a coverage or oracle review; compile errors, timeouts and empty test filters are not detections. If a replay is impractical, record why, any alternative evidence, and the effect on confidence.
 3. After the initial specialist gates, review open high-relevance risks and rank follow-ups by expected coverage gain and cost. If meaningful work fits the remaining budget after reserving final verification and evidence time, do the highest-value follow-up, reuse existing checks, and update the matrix. Repeat until scope coverage is sufficient, further work has low expected value, or the budget cannot fit the next meaningful check. Do not consume time merely because it remains. For each significant deferred risk record the reason, remaining limitation and exact resumable next action. Residual-risk assessment is not exhaustive correctness and does not turn an unmet required gate into a pass.
 
@@ -87,7 +87,7 @@ In discovery or hardening, classify each result:
 
 - **Confirmed defect:** A reproducible violation of an established contract. Save the replay and close exploration of that property. Use `defect-remediation` for an authorized production repair with red–green evidence.
 - **Actionable test gap:** An established behavior that the suite does not exercise or cannot distinguish from a plausible fault. DISCOVER records the gap and preserves the probe externally. In HARDEN, promote meaningful verified probes through the test-only path below, independently of any production defect.
-- **Ambiguous contract:** Record the competing interpretations and their evidence. Preserve current behavior and avoid assertions that choose an interpretation.
+- **Ambiguous contract:** Record the competing interpretations and their evidence. Preserve current behavior and avoid assertions that choose an interpretation. Include a default or rejection returned for an input spelling that real senders of an external format may use: name the input and the returned value.
 - **Tooling limitation:** Use a bounded fallback when it can answer the same question; otherwise record the blocked check, prerequisite, and resulting evidence gap.
 
 A specialist stop ends its probe, benchmark, or repair. Return to the invoking workflow and continue independent in-scope work within its budget. No confirmed production defect does not complete HARDEN: close actionable test gaps or report why they remain open. Stop the workflow when the requested objective is resolved, no meaningful in-scope work remains, or the budget is exhausted. In REMEDIATE and VERIFY, follow the command's narrower objective and stop the affected work when a prerequisite prevents valid evidence.
@@ -106,7 +106,7 @@ For each selected workflow return one compact record with these fields (use “n
 - **Target / baseline / candidate** and **risk / behavioral contract**.
 - **Existing infrastructure / action taken** and **exploration bounds**.
 - **Commands / actual exits / observed evidence / artifact paths**.
-- **Confirmed defects / actionable test gaps / ambiguous contracts**.
+- **Confirmed defects / actionable test gaps / ambiguous or implementation-only contracts** (with the input and returned value of any silent default).
 - **Remaining work / exact next action** (including blocker, any deferred phase, and state path).
 
 Record milestones separately from the phase disposition:
@@ -119,7 +119,7 @@ Record milestones separately from the phase disposition:
 | `FAULT_DETECTION_DEMONSTRATED` | A viable targeted fault was rejected at the intended assertion; cite the invariant and normal/faulty comparison. |
 | `RESIDUAL_RISKS_ASSESSED` | Deep review recorded remaining risks, follow-ups, limits and why further work stopped. |
 
-Use `VERIFIED` for completed checks without new durable changes and `INTEGRATED` for verified durable changes. Use `PARTIAL` when useful work is complete and required work is still open, `BLOCKED` when a prerequisite prevents meaningful progress, `NOT_APPLICABLE` for an irrelevant method (give the reason), or `DEFERRED` for an open item outside the available budget. Keep earned milestones even when disposition is incomplete. `TEST_STRENGTHENED` and `SPECIALIZED_INTEGRATED` do not substitute for `SPECIALIZED_VERIFIED` on a required deep gate. A specialist's completed gate is evidence for that phase only. Record expiry independently of objective disposition; if required gates remain at expiry, save evidence and report `PARTIAL` or `BLOCKED` as applicable.
+Use `VERIFIED` for completed checks without new durable changes and `INTEGRATED` for verified durable changes. Each covers the risk-matrix contracts with their recorded sources. Use `PARTIAL` when useful work is complete and required work is still open, `BLOCKED` when a prerequisite prevents meaningful progress, `NOT_APPLICABLE` for an irrelevant method (give the reason), or `DEFERRED` for an open item outside the available budget. Keep earned milestones even when disposition is incomplete. `TEST_STRENGTHENED` and `SPECIALIZED_INTEGRATED` do not substitute for `SPECIALIZED_VERIFIED` on a required deep gate. A specialist's completed gate is evidence for that phase only. Record expiry independently of objective disposition; if required gates remain at expiry, save evidence and report `PARTIAL` or `BLOCKED` as applicable.
 
 ## Resume
 

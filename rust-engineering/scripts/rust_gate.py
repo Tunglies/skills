@@ -15,7 +15,7 @@ import tempfile
 import time
 
 
-WORKFLOW_VERSION = "5.1"
+WORKFLOW_VERSION = "5.2"
 SUCCESS = {"VERIFIED", "INTEGRATED"}
 STATUSES = {"PASS", "PARTIAL", "PENDING", "BLOCKED", "NOT_APPLICABLE"}
 DEEP_GATES = {"mutation", "property", "concurrency", "loom", "fuzz",
@@ -23,6 +23,9 @@ DEEP_GATES = {"mutation", "property", "concurrency", "loom", "fuzz",
 SPECIALISTS = {"mutation", "property", "concurrency", "loom", "fuzz",
                "fault-detection", "performance"}
 MODES = ("HARDEN", "VERIFY", "REMEDIATE", "DISCOVER")
+CONTRACT_SOURCES = ("specification", "captured-inputs", "other-implementation",
+                    "callers-and-tests", "implementation-only")
+CODE_SOURCES = ("callers-and-tests", "implementation-only")
 LOOM_AUDIT = ("atomics_cas", "claim_release", "transactions", "resource_lifecycle",
               "component_models", "conditional_adapters", "tokio_waiters")
 REPORT_FIELDS = {"report", "report_metadata", "notes", "updated_at", "reopened",
@@ -126,7 +129,8 @@ def tool_changes(previous, current):
 def preflight_fingerprint(manifest):
     plan = {key: manifest[key] for key in ("workflow_version", "target", "authorization", "depth")}
     plan["required_gates"] = sorted(manifest["required_gates"])
-    plan["risks"] = [{key: row[key] for key in ("id", "contract", "risk", "method")}
+    plan["risks"] = [{**{key: row[key] for key in ("id", "contract", "risk", "method")},
+                      "contract_source": row.get("contract_source")}
                      for row in manifest["risks"]]
     plan["waivers"] = {name: gate.get("applicability") for name, gate in manifest["gates"].items()
                        if gate.get("status") == "NOT_APPLICABLE"}
@@ -750,6 +754,14 @@ def validate(manifest, root, candidate, previous=None, directory=None):
         if not isinstance(risk, dict) or not all(text(risk.get(key)) for key in fields):
             errors.append("risk row lacks contract, check, positive/negative disposition or bounds")
             continue
+        source = risk.get("contract_source")
+        if source not in CONTRACT_SOURCES:
+            errors.append(f"{risk['id']}: risk needs contract_source "
+                          f"({', '.join(CONTRACT_SOURCES)})")
+        elif source in CODE_SOURCES and not text(risk.get("inputs_probed")):
+            errors.append(f"{risk['id']}: {source} contract needs inputs_probed")
+        if source == "implementation-only" and source not in risk["limitations"]:
+            errors.append(f"{risk['id']}: name the implementation-only source in limitations")
         name = risk["method"]
         if name not in required or not isinstance(gates.get(name), dict) \
                 or gates[name].get("status") != "PASS":

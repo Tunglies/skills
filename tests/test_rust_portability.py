@@ -68,17 +68,27 @@ class Portability(unittest.TestCase):
         self.assertEqual(config.read_text(), "user edits")
 
     def test_audited_migration_requires_exact_contents(self):
-        # An original workflow file with identical bytes is eligible only by opt-in.
+        # Only an original matching an audited hash is eligible, and only by opt-in.
+        repo = self.home / "source copy"
+        shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+        original = b"legacy workflow original\n"
+        edited = original + b"local edit\n"
+        (repo / "adapters/opencode/legacy-sha256.json").write_text(json.dumps(
+            {"workflows/test_rust_gate.py": hashlib.sha256(original).hexdigest()}))
+        installer = repo / "install-local.sh"
         old = self.home / "config/opencode/workflows/test_rust_gate.py"
         old.parent.mkdir(parents=True)
-        old.write_bytes((ROOT / "rust-engineering/scripts/test_rust_gate.py").read_bytes())
-        self.invoke(self.installer, "--client", "opencode", ok=False)
-        result = self.invoke(self.installer, "--client", "opencode", "--migrate-opencode")
+        old.write_bytes(edited)
+        self.invoke(installer, "--client", "opencode", "--migrate-opencode", ok=False)
+        self.assertEqual(old.read_bytes(), edited)
+        old.write_bytes(original)
+        self.invoke(installer, "--client", "opencode", ok=False)
+        result = self.invoke(installer, "--client", "opencode", "--migrate-opencode")
         self.assertTrue(old.is_symlink())
         receipt = Path(result.stdout.split("Rollback receipt: ")[1].strip())
-        self.invoke(self.installer, "--rollback", receipt)
+        self.invoke(installer, "--rollback", receipt)
         self.assertFalse(old.is_symlink())
-        self.assertEqual(old.read_bytes(), (ROOT / "rust-engineering/scripts/test_rust_gate.py").read_bytes())
+        self.assertEqual(old.read_bytes(), original)
 
     def test_missing_adapter_source(self):
         repo = self.home / "source copy"

@@ -41,7 +41,7 @@ Inspect relevant unit/integration tests, specialist facilities and saved evidenc
 | Behavioral logic or weak assertions | `rust-mutation-testing`: targeted mutations and same-mutant replays. |
 | State machines, transactions, numeric edges | `rust-property-testing`: independent models, histories, bounded exhaustive checks or Proptest. |
 | Atomics, claims, permits, cancellation, lifecycle | `rust-concurrency-testing`: deterministic schedules or bounded Loom on faithfully modeled synchronization. |
-| Parsers, codecs, untrusted or structured inputs | `rust-fuzzing` and/or property tests: existing targets, corpora and minimized replay inputs. |
+| Parsers, codecs, untrusted or structured inputs | `rust-fuzzing` and/or property tests: existing targets, corpora and minimized replay inputs; the contract's source and the spellings probed per field. |
 | Unsafe Rust | Evaluate installed, compatible Miri; report unsupported configurations. |
 | Concrete performance concern | `rust-performance`: representative measurements and baseline comparison. |
 | Confirmed defect | `defect-remediation`: enabled regression with same-case red–green evidence. |
@@ -56,7 +56,7 @@ When integrating Loom, discover the actual Cargo model target; it may be a libra
 
 HARDEN automatically runs a final read-only VERIFY phase. It prefers the bounded `rust-verifier` child for an independent audit; if unavailable, it records that limitation and audits in a separate inline phase. Verifier or checker failures reopen only affected work, with at most two automatic feedback iterations by default. No manual `rust-verify` is needed after HARDEN.
 
-The [gate protocol](gates.md) documents the JSON manifest, method-specific evidence fingerprints, workspace drift checks, completion checker, manual override limits, and debugging. All required applicable gates must record `PASS`; only justified `NOT_APPLICABLE` decisions can exclude a method. HARDEN and RESUME run the checker before reporting `VERIFIED` or `INTEGRATED`. The checker validates structure and evidence identity; the verifier assesses semantics.
+The [gate protocol](gates.md) documents the JSON manifest, method-specific evidence fingerprints, workspace drift checks, completion checker, manual override limits, and debugging. All required applicable gates must record `PASS`; only justified `NOT_APPLICABLE` decisions can exclude a method. HARDEN and RESUME run the checker before reporting `VERIFIED` or `INTEGRATED`. The checker validates structure and evidence identity; the verifier assesses semantics. Since 5.2 every risk row records its contract source; a row whose strongest source is callers and tests or the implementation also records the inputs probed.
 
 Deep HARDEN adds a lightweight independent applicability preflight before substantial implementation. It reviews executable tool probes, high-relevance risks, proposed waivers, component-level Loom feasibility and time reserves. Implementation, specialists, final verification and repairs share one deadline. Canonical JSON holds current status; archived manifests are historical evidence. Resume re-probes previously unavailable required tools and reopens newly applicable gates. Report-only edits do not invalidate the semantic review; changed candidate or plan does.
 

@@ -203,6 +203,43 @@ class CompletionTests(unittest.TestCase):
         self.manifest["feedback_iterations"] = 3
         self.assertTrue(any("between zero and two" in error for error in self.check()))
 
+    def test_risk_records_contract_source_and_probed_inputs(self):
+        row = {"id": "usage-fields", "contract": "decoded usage fields",
+               "risk": "a fraction reads as zero", "method": "mutation",
+               "durable_check": "fixture replay", "positive": "fixture", "negative": "fixture",
+               "bounds": "fixture", "limitations": "fixture"}
+        self.manifest["risks"].append(row)
+        self.record_verdict()
+        self.assertTrue(any("usage-fields: risk needs contract_source" in error
+                            for error in self.check()))
+        row["contract_source"] = "implementation-only"
+        self.assertTrue(any("implementation-only contract needs inputs_probed" in error
+                            for error in self.check()))
+        row["inputs_probed"] = "integer, u64::MAX, non-numeric; non-numeric returns 0"
+        self.assertTrue(any("name the implementation-only source in limitations" in error
+                            for error in self.check()))
+        row["limitations"] = "implementation-only contract; sender spellings unknown"
+        self.record_verdict()
+        self.assertEqual(self.check(), [])
+        row["inputs_probed"] = "integer"
+        self.assertTrue(any("verdict does not pass" in error for error in self.check()))
+        row["contract_source"] = "specification"
+        self.assertTrue(any("preflight does not pass" in error for error in self.check()))
+
+    def test_external_contract_source_needs_no_probed_inputs(self):
+        row = {"id": "home-url", "contract": "home URL keeps scheme and host",
+               "risk": "query dropped", "method": "property", "durable_check": "fixture test",
+               "positive": "fixture", "negative": "fixture", "bounds": "fixture",
+               "limitations": "fixture"}
+        self.manifest["risks"].append(row)
+        for source in ("specification", "captured-inputs", "other-implementation"):
+            row["contract_source"] = source
+            self.record_verdict()
+            self.assertEqual(self.check(), [])
+        row["contract_source"] = "callers-and-tests"
+        self.assertTrue(any("callers-and-tests contract needs inputs_probed" in error
+                            for error in self.check()))
+
     def test_unjustified_not_applicable(self):
         self.manifest["gates"]["loom"]["status"] = "NOT_APPLICABLE"
         self.assertTrue(any("NOT_APPLICABLE needs" in error for error in self.check()))

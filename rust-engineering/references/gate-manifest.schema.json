@@ -5,7 +5,7 @@
   "required": ["schema_version", "workflow_version", "target", "authorization", "depth", "budget", "candidate", "outcome", "feedback_iterations", "required_gates", "risks", "gates"],
   "properties": {
     "schema_version": {"const": 1},
-    "workflow_version": {"const": "5.1"},
+    "workflow_version": {"const": "5.2"},
     "target": {"type": "string", "minLength": 1},
     "authorization": {
       "type": "object",
@@ -83,7 +83,17 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "contract", "risk", "method", "durable_check", "positive", "negative", "bounds", "limitations"],
+        "required": ["id", "contract", "risk", "method", "durable_check", "positive", "negative", "bounds", "limitations", "contract_source"],
+        "properties": {
+          "contract_source": {"enum": ["specification", "captured-inputs", "other-implementation", "callers-and-tests", "implementation-only"]},
+          "inputs_probed": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "allOf": [
+          {"if": {"properties": {"contract_source": {"enum": ["callers-and-tests", "implementation-only"]}}, "required": ["contract_source"]},
+           "then": {"required": ["inputs_probed"]}},
+          {"if": {"properties": {"contract_source": {"const": "implementation-only"}}, "required": ["contract_source"]},
+           "then": {"properties": {"limitations": {"pattern": "implementation-only"}}}}
+        ],
         "additionalProperties": {"type": "string"}
       }
     },

@@ -49,9 +49,9 @@ Use `VERIFIED`, `INTEGRATED`, `PARTIAL`, `BLOCKED`, `NOT_APPLICABLE`, or `DEFERR
 
 ## Fault-detection matrix (deep)
 
-| High-priority invariant / risk ID | Method / configuration / durable test or model | Normal result / evidence | Named fault / faulty result or reason not run / evidence | Bounds / remaining limitations |
-| --- | --- | --- | --- | --- |
-| | | | | |
+| High-priority invariant / risk ID | Contract source / inputs probed | Method / configuration / durable test or model | Normal result / evidence | Named fault / faulty result or reason not run / evidence | Bounds / remaining limitations |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
 
 Reference execution receipts, historical evidence needing reruns, and original mutation outcomes with timeout dispositions. Keep ordinary mutation results distinct from Loom and runtime replays. Record repair progress comparisons in canonical JSON.
 

@@ -1,6 +1,6 @@
 # Shared Agent Skills
 
-The Rust engineering harness uses workflow **5.1** and checkpoint schema **1**. The original execution-time evidence runner, gate validator and fixture suite live together in [rust-engineering/scripts](rust-engineering/scripts). The [workflow guide](rust-engineering/references/README.md) covers depth, budgets, completion and examples. The other top-level skills retain their existing installer.
+The Rust engineering harness uses workflow **5.2** and checkpoint schema **1**. The original execution-time evidence runner, gate validator and fixture suite live together in [rust-engineering/scripts](rust-engineering/scripts). The [workflow guide](rust-engineering/references/README.md) covers depth, budgets, completion and examples. The other top-level skills retain their existing installer.
 
 ## Install and update
 

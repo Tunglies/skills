@@ -34,7 +34,7 @@
 - Confirmed defects (replay and contract evidence):
 - Test-only improvements (gap, passing unchanged production, fault case and observed assertion):
 - Conditional instrumentation and development dependencies (diff and evidence ordinary builds preserve behavior, APIs and synchronization):
-- Ambiguous contracts:
+- Ambiguous or implementation-only contracts (input and returned value of any silent default):
 - Remaining test gaps and unmodeled conditions:
 - Raw mutation outcomes / exact-replay-resolved and unresolved timeouts:
 - Async timeout diagnosis: exact stalled test and synchronization point / deadline or infrastructure evidence / watchdog assertion and bound / unmutated and exact-fault execution receipts:
