@@ -212,7 +212,11 @@ class CompletionTests(unittest.TestCase):
         self.record_verdict()
         self.assertTrue(any("usage-fields: risk needs contract_source" in error
                             for error in self.check()))
+        row["contract_source"] = "tests"
+        self.assertTrue(any("usage-fields: risk needs contract_source" in error
+                            for error in self.check()))
         row["contract_source"] = "implementation-only"
+        row["inputs_probed"] = "   "
         self.assertTrue(any("implementation-only contract needs inputs_probed" in error
                             for error in self.check()))
         row["inputs_probed"] = "integer, u64::MAX, non-numeric; non-numeric returns 0"
@@ -223,8 +227,12 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(self.check(), [])
         row["inputs_probed"] = "integer"
         self.assertTrue(any("verdict does not pass" in error for error in self.check()))
+        row["inputs_probed"] = "integer, u64::MAX, non-numeric; non-numeric returns 0"
+        self.record_verdict()
         row["contract_source"] = "specification"
-        self.assertTrue(any("preflight does not pass" in error for error in self.check()))
+        errors = self.check()
+        self.assertTrue(any("preflight does not pass" in error for error in errors))
+        self.assertTrue(any("verdict does not pass" in error for error in errors))
 
     def test_external_contract_source_needs_no_probed_inputs(self):
         row = {"id": "home-url", "contract": "home URL keeps scheme and host",
@@ -237,6 +245,10 @@ class CompletionTests(unittest.TestCase):
             self.record_verdict()
             self.assertEqual(self.check(), [])
         row["contract_source"] = "callers-and-tests"
+        row["inputs_probed"] = "schedules and values the callers exercise"
+        self.record_verdict()
+        self.assertEqual(self.check(), [])
+        row["inputs_probed"] = ""
         self.assertTrue(any("callers-and-tests contract needs inputs_probed" in error
                             for error in self.check()))
 
