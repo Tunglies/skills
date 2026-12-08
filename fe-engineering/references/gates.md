@@ -2,6 +2,24 @@
 
 HARDEN and RESUME use an external task directory containing the Markdown checkpoint, canonical `gate-manifest.json`, and local execution receipts/logs. JSON is the sole authority for gate statuses and workflow outcome; Markdown captures narrative context and links to receipts. Invoke `fe_gate.py` with `python3 -B "$GATE"` where `GATE` is the absolute path to `../scripts/fe_gate.py`.
 
+## Subcommand signatures
+
+Invoke `fe_gate.py` as `python3 -B "$GATE" <action>`:
+
+- `workspace --root ROOT`
+- `init --root ROOT --mode HARDEN|VERIFY|REMEDIATE|DISCOVER --depth default|deep --target T --scope S --seconds N`
+- `fingerprint --root ROOT INPUTS`
+- `probe --root ROOT --state STATE.json [--timeout 10.0] TOOL`
+- `run --root ROOT --state CURRENT.json SPEC RUN_DIR`
+- `plan MANIFEST`
+- `preflight FILE [--check --root ROOT]`
+- `publish --root ROOT CURRENT.json DRAFT.json --origin CLIENT [--expected OLD_SHA256]` (`--origin` is required)
+- `check --root ROOT [--previous OLD.json] MANIFEST`
+- `progress BEFORE AFTER`
+- `budget MANIFEST [--reserve N]`
+
+Every subcommand listing `--root` requires it; omitting it exits 2.
+
 ## Initialize and capture evidence
 
 1. Resolve target, depth, budget, and repository rules (`package.json`, `AGENTS.md`, and any module/perf guardrails if present). Run `workspace --root ROOT` and `init --root ROOT --mode HARDEN --depth DEPTH --target TARGET --scope SCOPE --seconds SECONDS`. Publish via `publish --root ROOT CURRENT.json DRAFT.json --origin CLIENT --expected OLD_SHA256`.
