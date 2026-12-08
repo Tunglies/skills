@@ -1,6 +1,8 @@
 # Shared Agent Skills
 
-The Rust engineering harness uses workflow **5.2** and checkpoint schema **1**. The original execution-time evidence runner, gate validator and fixture suite live together in [rust-engineering/scripts](rust-engineering/scripts). The [workflow guide](rust-engineering/references/README.md) covers depth, budgets, completion and examples. The other top-level skills retain their existing installer.
+The Rust engineering harness uses workflow **5.2** and checkpoint schema **1**. The original execution-time evidence runner, gate validator and fixture suite live together in [rust-engineering/scripts](rust-engineering/scripts). The [Rust workflow guide](rust-engineering/references/README.md) covers depth, budgets, completion and examples.
+
+The unified Frontend engineering harness (`fe-*`) mirrors the same **Mode + Gate + Independent Verifier** architecture using workflow **1.0** and checkpoint schema **1**, with deterministic hotspot scanning in [fe-discover/scripts](fe-discover/scripts), gate evidence in [fe-engineering/scripts](fe-engineering/scripts), and usage details in the [Frontend workflow guide](fe-engineering/references/README.md). The other top-level skills retain their existing installer.
 
 ## Install and update
 
@@ -33,7 +35,19 @@ Seven procedure skills were imported from the installation: `rust-engineering`, 
 | Performance | `/rust/perf` | `$rust-perf` | `/rust-perf` | Scratch measurement for an explicit objective |
 | Help | `/rust/help` | `$rust-help` | `/rust-help` | Usage only |
 
-OpenCode and Codex share one registration per skill at `~/.agents/skills/<id>`. Antigravity uses `~/.gemini/config/skills/<id>`. Shell users can run `~/.local/bin/rust-help`; the existing Fish `oc-help` reads the same guide through its historical path. For OpenCode argument expansion see the [OpenCode adapter notes](adapters/opencode/README.md).
+OpenCode and Codex share one registration per skill at `~/.agents/skills/<id>`. Antigravity uses `~/.gemini/config/skills/<id>`. Shell users can run `~/.local/bin/rust-help` and `~/.local/bin/fe-help`; the existing Fish `oc-help` reads the same Rust guide through its historical path. Select a single harness with `--harness rust` or `--harness fe` (default `all`). For OpenCode argument expansion see the [OpenCode adapter notes](adapters/opencode/README.md).
+
+### Frontend entries
+
+| Entry | OpenCode | Codex | Antigravity | Scope |
+| --- | --- | --- | --- | --- |
+| Discover | `/fe/discover` | `$fe-discover` | `/fe-discover` | Read-only hotspot scan & 4-way audit |
+| Verify | `/fe/verify` | `$fe-verify` | `/fe-verify` | Read-only typecheck, lint, arch & test gates |
+| Remediate | `/fe/remediate` | `$fe-remediate` | `/fe-remediate` | One confirmed defect & justified regression |
+| Performance | `/fe/perf` | `$fe-perf` | `/fe-perf` | JS/Browser vs native WebView benchmark |
+| Harden | `/fe/harden` | `$fe-harden` | `/fe-harden` | Coordinated audit, fixes & independent verify |
+| Resume | `/fe/resume` | `$fe-resume` | `/fe-resume` | Resume external frontend checkpoint |
+| Help | `/fe/help` | `$fe-help` | `/fe-help` | Usage only |
 
 The shared skill extracts the original global rules for focused searches, complete results, structural rewrite review and surfacing errors. Client tool names, OpenCode DCP configuration and local terminal integration remain client-local.
 

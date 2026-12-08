@@ -15,7 +15,7 @@ repo_root=$(CDPATH='' cd -- "$(dirname -- "$script_path")" && pwd -P)
 
 for arg in "$@"; do
   case $arg in
-    --client|--rollback|--client=*|--rollback=*)
+    --client|--rollback|--harness|--client=*|--rollback=*|--harness=*)
       exec python3 -B "$repo_root/adapters/install.py" "$@" ;;
   esac
 done
@@ -74,6 +74,8 @@ next_backup_path() {
 is_harness_skill() {
   local name=$1
   [[ $name == rust-* && -f "$repo_root/adapters/opencode/commands/rust/${name#rust-}.md" ]] ||
+    [[ $name == fe-engineering || $name == fe-performance ]] ||
+    [[ $name == fe-* && -f "$repo_root/adapters/opencode/commands/fe/${name#fe-}.md" ]] ||
     grep -Fq "skills/$name/SKILL.md" "$repo_root/adapters/opencode/legacy-sha256.json"
 }
 
@@ -146,7 +148,7 @@ fi
 [[ $skill_name =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "invalid skill name: $skill_name"
 
 if is_harness_skill "$skill_name"; then
-  die 'use --client for the Rust harness and its adapters'
+  die 'use --client for the Rust/frontend harnesses and their adapters'
 fi
 
 source_dir="$repo_root/$skill_name"

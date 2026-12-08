@@ -1,4 +1,4 @@
-"""Install the Rust harness only. Preflight the entire selection before staging changes."""
+"""Install the shared Rust and frontend harnesses. Preflight the entire selection before staging changes."""
 import argparse
 import fcntl
 import hashlib
@@ -15,8 +15,19 @@ ADAPTERS = ROOT / "adapters"
 LEGACY = json.loads((ADAPTERS / "opencode/legacy-sha256.json").read_text())
 CONFIG = Path(os.getenv("XDG_CONFIG_HOME") or HOME / ".config") / "opencode"
 STATE = Path(os.getenv("XDG_STATE_HOME") or HOME / ".local/state") / "rust-engineering"
-SKILLS = sorted({p.split("/")[1] for p in LEGACY if p.startswith("skills/")} |
-                {"rust-" + Path(p).stem for p in LEGACY if p.startswith("commands/")})
+RUST_SKILLS = sorted({p.split("/")[1] for p in LEGACY if p.startswith("skills/")} |
+                     {"rust-" + Path(p).stem for p in LEGACY if p.startswith("commands/")})
+FE_COMMANDS = ["discover", "harden", "help", "perf", "remediate", "resume", "verify"]
+FE_SKILLS = sorted({"fe-engineering", "fe-performance"} | {"fe-" + c for c in FE_COMMANDS})
+
+
+def selected_skills(harness):
+    skills = []
+    if harness in ("all", "rust"):
+        skills.extend(RUST_SKILLS)
+    if harness in ("all", "fe"):
+        skills.extend(FE_SKILLS)
+    return sorted(set(skills))
 
 
 def exists(path):
@@ -37,25 +48,42 @@ def inventory(path):
     return result
 
 
-def layout(clients):
-    links = {HOME / ".local/bin/rust-help": ROOT / "rust-engineering/scripts/rust-help"}
+def layout(clients, harness="all"):
+    skills = selected_skills(harness)
+    links = {}
+    if harness in ("all", "rust"):
+        links[HOME / ".local/bin/rust-help"] = ROOT / "rust-engineering/scripts/rust-help"
+    if harness in ("all", "fe"):
+        links[HOME / ".local/bin/fe-help"] = ROOT / "fe-engineering/scripts/fe-help"
     if clients & {"codex", "opencode"}:
-        links.update({HOME / ".agents/skills" / s: ROOT / s for s in SKILLS})
+        links.update({HOME / ".agents/skills" / s: ROOT / s for s in skills})
     if "codex" in clients:
         dest = Path(os.getenv("CODEX_HOME") or HOME / ".codex")
-        links[dest / "agents/rust-verifier.toml"] = ADAPTERS / "codex/agents/rust-verifier.toml"
+        if harness in ("all", "rust"):
+            links[dest / "agents/rust-verifier.toml"] = ADAPTERS / "codex/agents/rust-verifier.toml"
+        if harness in ("all", "fe"):
+            links[dest / "agents/fe-verifier.toml"] = ADAPTERS / "codex/agents/fe-verifier.toml"
     if "antigravity" in clients:
         dest = HOME / ".gemini/config"
-        links.update({dest / "skills" / s: ROOT / s for s in SKILLS})
-        links[dest / "plugins/rust-engineering-verifier"] = ADAPTERS / "antigravity/rust-engineering-verifier"
+        links.update({dest / "skills" / s: ROOT / s for s in skills})
+        if harness in ("all", "rust"):
+            links[dest / "plugins/rust-engineering-verifier"] = ADAPTERS / "antigravity/rust-engineering-verifier"
+        if harness in ("all", "fe"):
+            links[dest / "plugins/fe-engineering-verifier"] = ADAPTERS / "antigravity/fe-engineering-verifier"
     if "opencode" in clients:
-        for rel in LEGACY:
-            if rel.startswith("skills/"):
-                links[CONFIG / Path(rel).parent] = None  # retire duplicate discovery
-            elif rel.startswith("workflows/"):
-                folder = "scripts" if rel.endswith(".py") else "references"
-                links[CONFIG / rel] = ROOT / "rust-engineering" / folder / Path(rel).name
-            else:
+        if harness in ("all", "rust"):
+            for rel in LEGACY:
+                if rel.startswith("skills/"):
+                    links[CONFIG / Path(rel).parent] = None  # retire duplicate discovery
+                elif rel.startswith("workflows/"):
+                    folder = "scripts" if rel.endswith(".py") else "references"
+                    links[CONFIG / rel] = ROOT / "rust-engineering" / folder / Path(rel).name
+                else:
+                    links[CONFIG / rel] = ADAPTERS / "opencode" / rel
+        if harness in ("all", "fe"):
+            links[CONFIG / "agents/fe-verifier.md"] = ADAPTERS / "opencode/agents/fe-verifier.md"
+            for cmd in FE_COMMANDS:
+                rel = f"commands/fe/{cmd}.md"
                 links[CONFIG / rel] = ADAPTERS / "opencode" / rel
     return links
 
@@ -103,6 +131,7 @@ def rollback(rows, dry):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--client", action="append", choices=["opencode", "codex", "antigravity"])
+    parser.add_argument("--harness", choices=["all", "rust", "fe"], default="all")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--migrate-opencode", action="store_true")
     parser.add_argument("--sync-antigravity", action="store_true")
@@ -145,11 +174,11 @@ def apply(args):
         if "opencode" not in clients:
             other_roots.append(CONFIG / "skills")
         for root in other_roots:
-            for skill in SKILLS:
+            for skill in selected_skills(args.harness):
                 if exists(root / skill):
                     raise ValueError(f"duplicate skill registration: {root / skill}")
     plan = []
-    for dest, target in layout(clients).items():
+    for dest, target in layout(clients, args.harness).items():
         copy = args.sync_antigravity and dest.is_relative_to(HOME / ".gemini/config")
         if target and not target.exists():
             raise ValueError(f"missing source: {target}")
