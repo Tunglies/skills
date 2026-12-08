@@ -2,6 +2,24 @@
 
 HARDEN and RESUME use an external task directory containing the Markdown checkpoint, canonical `gate-manifest.json`, compact reports and local artifacts. JSON is the only authority for current gate statuses and outcome; Markdown links to it and records human context. Resume reads current JSON first; archived manifests are transition/evidence records, never active status. Read [the schema](gate-manifest.schema.json) for field names. `rust_gate.py` uses Python 3.9+ on Unix and Git. Markdown and the verifier own applicability, input coverage and engineering judgment.
 
+## Subcommand signatures
+
+Invoke `rust_gate.py` as `python3 -B "$GATE" <action>`:
+
+- `workspace --root ROOT`
+- `fingerprint --root ROOT FILE`
+- `check --root ROOT FILE [--previous PREV]`
+- `init --root ROOT --mode HARDEN|VERIFY|REMEDIATE|DISCOVER --depth default|deep --target T --scope S --seconds N`
+- `probe --root ROOT --state STATE.json TOOL`
+- `run --root ROOT --state STATE.json [SPEC] [OUTPUT]`
+- `publish --root ROOT CURRENT.json DRAFT.json [--origin CLIENT] [--expected OLD_SHA256]`
+- `plan FILE`
+- `progress PREVIOUS FILE`
+- `preflight FILE [--check --root ROOT]`
+- `budget FILE [--reserve N]`
+
+Every subcommand listing `--root` requires it; omitting it exits 2.
+
 ## Initialize and capture evidence
 
 1. Resolve authority, target, depth, and budget. Capture `workspace --root ROOT`. Run `init --root ROOT --mode HARDEN --depth DEPTH --target TARGET --scope SCOPE --seconds SECONDS`. All examples invoke the script with `python3 -B "$GATE"`; set GATE to the absolute path of ../scripts/rust_gate.py relative to this protocol and pass paths and values as literal arguments. Write updates to a separate draft. Publish via `publish --root ROOT CURRENT.json DRAFT.json --origin CLIENT --expected OLD_SHA256` using the previous current file's SHA-256 (omit `--expected` only on first publication). The helper serializes cooperating writers, checks the prior hash and atomically replaces current JSON. Archive prior snapshots separately as needed. Retain the `.lock` file. A worker returns results; only the parent publishes.
@@ -22,7 +40,7 @@ For async or concurrent timeouts, record the stalled test and synchronization po
 
 ## Deep preflight and shared time
 
-- Before substantial implementation, record executable probes with `probe --root ROOT --state CURRENT.json TOOL`. For `cargo-mutants` this executes `cargo mutants --version`; otherwise it executes `TOOL --version`. Preserve the JSON even on exit 1; it distinguishes unavailable from inconclusive. Record required tool probes and the current toolchain context; re-probe formerly unavailable tools on resume and affected probes after environment changes or tool installation. If `cargo-mutants` is available, Deep mutation uses automated sampling or an applicable project runner and retains targeted negative replays. A nonzero exit alone is not absence.
+- Before substantial implementation, record executable probes with `probe --root ROOT --state CURRENT.json TOOL`. For `cargo-mutants` this executes `cargo mutants --version`; otherwise it executes `TOOL --version`. Preserve the JSON even on exit 1; it distinguishes unavailable from inconclusive. Record required tool probes and the current toolchain context; re-probe formerly unavailable tools on resume and affected probes after environment changes or tool installation. If `cargo-mutants` is available, Deep mutation uses automated sampling or an applicable project runner and retains targeted negative replays. A nonzero exit alone is not absence. These probes are gate audit evidence, not an availability pre-check; do not hand-run `cargo mutants --version` or `--help`.
 - Populate `capability_audit` with concise method findings for mutation, property, concurrency, Loom and fuzz. Record `allocation.verification_seconds` and `allocation.checkpoint_seconds`. Send the initial audit, probe results, high-relevance risks, gate list, proposed waivers, component-model choices and budget to `rust-verifier` in **preflight** mode. Ask for applicability only. Bind the result to `preflight CURRENT.json` (assessment hash) and the initial candidate. Save the verdict JSON (`verdict`, `candidate`, `assessment`, `review`, and an inline `limitation` if used), record its `path`, `sha256` and `candidate` in `preflight`, and run `preflight CURRENT.json --check --root ROOT` before proceeding. If independence is required and unavailable, record BLOCKED or PARTIAL and resume with an independent reviewer. Otherwise, if dispatch is unavailable, document and perform an explicit inline preflight; a high-relevance waiver still needs independent justification before completion. Refresh preflight for changed applicability, requirements, risks, probes or allocation before further substantial work.
 - For a proposed Deep Loom waiver record each `mechanisms` field in the schema. Inspect real atomics/CAS, claim/release, transactions, resource lifecycle, component models and conditional adapters. Distinguish production synchronization models from models of production orchestration with instrumented test implementations. Cover Tokio-specific behavior with deterministic schedules; reacquisition is not evidence of waking an already-blocked waiter. Final independent review must justify Loom and other high-relevance waivers. Keep blocked or unmodeled applicable work open.
 - When using Loom, record the executable command and actual Cargo target selector in the verification handoff. When integrating Loom, also record the ordinary command and both receipts with separate target directories. Check the `rust-concurrency-testing` cfg guards and model context; each configuration must execute its intended nonzero suite.
