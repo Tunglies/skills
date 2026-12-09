@@ -1,7 +1,7 @@
 ---
 description: Independently audit the final candidate and gate evidence for a frontend engineering workflow
 mode: subagent
-steps: 12
+steps: 32
 permissions:
   - action: "*"
     resource: "*"
