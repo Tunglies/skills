@@ -1,0 +1,4 @@
+interface:
+  display_name: "Worktree Lifecycle"
+  short_description: "Manage task-owned Git worktrees and verify safe cleanup"
+  default_prompt: "Use $worktree-lifecycle to check this task’s checkout, preserve its result, and handle authorized cleanup."
