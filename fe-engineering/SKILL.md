@@ -24,12 +24,12 @@ For internal maintainer invocations of `fe-harden` and `fe-remediate`, the invoc
 
 1. Read repository instructions (`package.json`, `AGENTS.md`, and any module/perf guardrails if present) and resolve `TARGET`, mode, depth (`default` or `deep`), and budget (`fe-harden`/`fe-remediate`: 30m, deep Harden: 45m; `fe-discover`/`fe-verify`/`fe-perf`: 15m).
 2. Route risks to the matching capability without duplicating work:
-   - **Subscription fragmentation, data copying, lifecycle/mount churn** → `fe-discover` (4-way parallel partition + `scan_hotspots.py`).
+   - **Subscription fragmentation, data copying, lifecycle/mount churn** → `fe-discover` (reuse the scan and trace relevant owners).
    - **Static, contract, and existing test gates** → `fe-verify` (`typecheck`, `lint`, project `arch` checks if defined, `test`, `build`).
    - **Concrete render, memory, or WebView performance objective** → `fe-performance` (keep JS/Vite probes strictly separate from native WebView evidence).
    - **Confirmed defect repair** → `defect-remediation` (via `fe-remediate` or `fe-harden`).
 3. For `HARDEN` and `RESUME`, manage canonical state under `${XDG_STATE_HOME:-$HOME/.local/state}/fe-engineering/` via `scripts/fe_gate.py` and `references/gates.md`. Keep all logs, receipts, and scratch artifacts outside both the active project and skills checkouts.
-4. For final verification, prefer independent read-only review via `fe-verifier` (`references/verifier.md`); if unavailable, record an explicit `inline` limitation. Cap automatic repair/reverify iterations at 2.
+4. For final verification, prefer independent read-only review via `fe-verifier` (`references/verifier.md`). If unavailable, record the limitation. Where independence is required the gate stays open. Cap automatic repair/reverify iterations at 2.
 
 ## Verification & stopping rules
 

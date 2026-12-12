@@ -46,60 +46,153 @@ class FeGateTests(unittest.TestCase):
     def gate(self, *args, ok=True):
         return self.run_cmd(sys.executable, "-B", str(GATE), *args, ok=ok)
 
-    def test_init_run_publish_and_check(self):
-        manifest_path = self.state_dir / "gate-manifest.json"
-        draft_path = self.state_dir / "draft.json"
-        init_res = self.gate(
-            "init", "--root", str(self.repo), "--mode", "HARDEN", "--depth", "default",
-            "--target", "src", "--scope", "src", "--seconds", "1800",
-        )
-        draft_path.write_text(init_res.stdout)
-        self.gate("publish", "--root", str(self.repo), str(manifest_path), str(draft_path), "--origin", "opencode")
-
-        # Fail check while gates are pending
-        chk_fail = self.gate("check", "--root", str(self.repo), str(manifest_path), ok=False)
-        self.assertEqual(chk_fail.returncode, 1)
-
-        inputs_json = self.state_dir / "inputs.json"
-        inputs_json.write_text(json.dumps(["src/app.ts", "package.json"]))
-        run_spec = self.state_dir / "run.json"
-        run_spec.write_text(json.dumps({
-            "gate": "normal",
-            "command": [sys.executable, "-c", "print('ok')"],
+    def receipt(self, manifest_path, gate_id, label, exit_code=0):
+        spec = self.state_dir / "run.json"
+        spec.write_text(json.dumps({
+            "gate": gate_id,
+            "command": [sys.executable, "-c", f"print({label!r}); raise SystemExit({exit_code})"],
             "inputs": ["src/app.ts", "package.json"],
             "timeout_seconds": 30,
         }))
-        rec_res = self.gate(
-            "run", "--root", str(self.repo), "--state", str(manifest_path),
-            str(run_spec), str(self.state_dir / "run-normal"),
-        )
-        rec_path = json.loads(rec_res.stdout)["receipt_path"]
+        result = self.gate("run", "--root", self.repo, "--state", manifest_path,
+                           spec, self.state_dir / label)
+        return json.loads(result.stdout)["receipt_path"]
 
-        manifest = json.loads(manifest_path.read_text())
-        for g in ("normal", "typecheck", "lint"):
-            manifest["gates"][g] = {"status": "PASS", "inputs": {"files": {}}, "evidence": [rec_path]}
-        plan_tmp = self.state_dir / "plan-tmp.json"
-        plan_tmp.write_text(json.dumps(manifest))
-        plan_hash = self.gate("plan", str(plan_tmp)).stdout.strip()
-
-        verdict_path = self.state_dir / "verdict.json"
-        verdict_path.write_text(json.dumps({
+    def reviewed_draft(self, manifest):
+        draft = self.state_dir / "draft.json"
+        draft.write_text(json.dumps(manifest))
+        verdict = self.state_dir / f"verdict-{manifest['workflow_version']}.json"
+        verdict.write_text(json.dumps({
             "verdict": "PASS",
             "candidate": manifest["candidate"],
-            "plan": plan_hash,
+            "plan": self.gate("plan", draft).stdout.strip(),
             "review": "independent",
         }))
-        manifest["gates"]["final-verify"] = {"status": "PASS", "inputs": {"files": {}}, "evidence": [str(verdict_path)]}
+        manifest["gates"]["final-verify"] = {"status": "PASS", "evidence": [verdict.name]}
         manifest["outcome"] = "VERIFIED"
-        draft_path.write_text(json.dumps(manifest))
+        draft.write_text(json.dumps(manifest))
+        return draft
 
-        before = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
-        self.gate(
-            "publish", "--root", str(self.repo), str(manifest_path), str(draft_path),
-            "--origin", "codex", "--expected", before,
-        )
-        chk_ok = self.gate("check", "--root", str(self.repo), str(manifest_path))
-        self.assertEqual(chk_ok.stdout.strip(), "OK")
+    def record_checks(self, current):
+        manifest = json.loads(current.read_text())
+        for name in ("normal", "typecheck", "lint"):
+            receipt = self.receipt(current, name, name)
+            manifest["gates"][name] = {"status": "PASS", "evidence": [receipt]}
+        return manifest
+
+    def test_init_run_publish_and_check(self):
+        current = self.state_dir / "gate-manifest.json"
+        draft = self.state_dir / "draft.json"
+        draft.write_text(json.dumps(self.init_manifest(depth="default")))
+        self.gate("publish", "--root", self.repo, current, draft, "--origin", "opencode")
+        pending = self.gate("check", "--root", self.repo, current, ok=False)
+        self.assertEqual(pending.returncode, 1)
+        before = hashlib.sha256(current.read_bytes()).hexdigest()
+        draft = self.reviewed_draft(self.record_checks(current))
+        self.gate("publish", "--root", self.repo, current, draft, "--origin", "codex", "--expected", before)
+        self.assertEqual(self.gate("check", "--root", self.repo, current).stdout.strip(), "OK")
+
+    def test_review_reuse_requires_unchanged_receipts(self):
+        current = self.state_dir / "gate-manifest.json"
+        current.write_text(json.dumps(self.init_manifest(depth="default")))
+        manifest = self.record_checks(current)
+        draft = self.reviewed_draft(manifest)
+        manifest["report_metadata"] = {"notes": "edited"}
+        draft.write_text(json.dumps(manifest))
+        self.gate("check", "--root", self.repo, draft)
+        receipt = Path(manifest["gates"]["lint"]["evidence"][0])
+        original = receipt.read_bytes()
+        changed = json.loads(original)
+        changed["command"] = ["pnpm", "test"]
+        receipt.write_text(json.dumps(changed))
+        stale = self.gate("check", "--root", self.repo, draft, ok=False)
+        self.assertIn("verdict plan fingerprint mismatch", stale.stderr)
+        receipt.write_bytes(original)
+        self.gate("check", "--root", self.repo, draft)
+
+    def test_upgrade_preserves_matching_receipts(self):
+        legacy = self.state_dir / "legacy.json"
+        legacy.write_text(json.dumps(dict(self.init_manifest(depth="default"), workflow_version="1.0")))
+        manifest = self.record_checks(legacy)
+        receipts = [Path(g["evidence"][0]) for g in manifest["gates"].values() if g["evidence"]]
+        before = [file.read_bytes() for file in receipts]
+        legacy.write_bytes(self.reviewed_draft(manifest).read_bytes())
+        old_verdict = self.state_dir / "verdict-1.0.json"
+        old_verdict_bytes = old_verdict.read_bytes()
+        old = self.gate("check", "--root", self.repo, legacy, ok=False)
+        self.assertIn("workflow_version", old.stderr)
+        manifest["workflow_version"] = "1.1"
+        draft = self.reviewed_draft(manifest)
+        self.gate("check", "--root", self.repo, "--previous", legacy, draft)
+        self.assertEqual([file.read_bytes() for file in receipts], before)
+        self.assertEqual(old_verdict.read_bytes(), old_verdict_bytes)
+
+    def test_every_command_receipt_must_pass_and_match(self):
+        current = self.state_dir / "gate-manifest.json"
+        current.write_text(json.dumps(self.init_manifest(depth="default")))
+        manifest = self.record_checks(current)
+        evidence = manifest["gates"]["lint"]["evidence"]
+        evidence.append(self.receipt(current, "lint", "extra"))
+        draft = self.reviewed_draft(manifest)
+        self.gate("check", "--root", self.repo, draft)
+        (self.state_dir / "extra/output.log").unlink()
+        for path, error in [
+            (evidence[1], "log missing or hash mismatch"),
+            (self.receipt(current, "lint", "failed", 1), "execution receipt exit is 1"),
+            (manifest["gates"]["normal"]["evidence"][0], "execution receipt gate mismatch"),
+        ]:
+            with self.subTest(error=error):
+                evidence[1] = path
+                draft = self.reviewed_draft(manifest)
+                bad = self.gate("check", "--root", self.repo, draft, ok=False)
+                self.assertIn("lint: " + error, bad.stderr)
+                self.assertNotIn("plan fingerprint mismatch", bad.stderr)
+
+    def test_scope_and_mode_change_both_review_fingerprints(self):
+        current = self.state_dir / "current.json"
+        manifest = self.init_manifest()
+        for action in ("preflight", "plan"):
+            current.write_text(json.dumps(manifest))
+            before = self.gate(action, current).stdout
+            for field, value in (("scope", "src/hooks"), ("mode", "VERIFY")):
+                with self.subTest(action=action, field=field):
+                    current.write_text(json.dumps({**manifest, field: value}))
+                    self.assertNotEqual(self.gate(action, current).stdout, before)
+
+    def test_existing_run_directory_preserves_evidence(self):
+        current = self.state_dir / "current.json"
+        current.write_text(json.dumps(self.init_manifest()))
+        spec = self.state_dir / "spec.json"
+        spec.write_text(json.dumps({
+            "gate": "lint", "inputs": ["src/app.ts"],
+            "command": [sys.executable, "-c", "print('replacement')"],
+        }))
+        run_dir = self.state_dir / "existing"
+        run_dir.mkdir()
+        log = run_dir / "output.log"
+        log.write_text("existing")
+        result = self.gate("run", "--root", self.repo, "--state", current, spec, run_dir, ok=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(log.read_text(), "existing")
+
+    def test_final_review_and_resume_limits(self):
+        previous = self.state_dir / "previous.json"
+        current = self.state_dir / "current.json"
+        manifest = self.init_manifest(mode="VERIFY", depth="default")
+        previous.write_text(json.dumps(manifest))
+        manifest["mode"] = "HARDEN"
+        manifest["authorization"] = "internal-harden"
+        manifest["gates"]["final-verify"] = {
+            "status": "NOT_APPLICABLE",
+            "applicability": {"kind": "OUT_OF_SCOPE", "reason": "short on time"},
+        }
+        manifest["feedback_iterations"] = 3
+        current.write_text(json.dumps(manifest))
+        result = self.gate("check", "--root", self.repo, "--previous", previous, current, ok=False)
+        self.assertIn("final-verify: required", result.stderr)
+        self.assertIn("feedback_iterations", result.stderr)
+        self.assertIn("mode changed", result.stderr)
+        self.assertIn("authorization changed", result.stderr)
 
     def init_manifest(self, mode="HARDEN", depth="deep"):
         return json.loads(self.gate(
@@ -186,6 +279,9 @@ class FeGateTests(unittest.TestCase):
         self.assertEqual(relative.returncode, 0, relative.stderr)
         self.assertEqual(relative.stdout.strip(), assessment)
 
+        pending = self.gate("check", "--root", self.repo, manifest_path, ok=False)
+        self.assertNotIn("preflight", pending.stderr)
+
         manifest["preflight"] = {"path": str(verdict_path)}
         manifest_path.write_text(json.dumps(manifest))
         absolute = self.gate("preflight", str(manifest_path), "--check", "--root", str(self.repo))
@@ -210,6 +306,9 @@ class FeGateTests(unittest.TestCase):
             "preflight", str(manifest_path), "--check", "--root", str(self.repo), ok=False,
         )
         self.assertEqual(bad_assessment.returncode, 1)
+
+        stale = self.gate("check", "--root", self.repo, manifest_path, ok=False)
+        self.assertIn("current applicability assessment", stale.stderr)
 
         verdict_path.write_text(json.dumps({"verdict": "PASS", "assessment": assessment}))
         no_root = self.gate("preflight", str(manifest_path), "--check", ok=False)

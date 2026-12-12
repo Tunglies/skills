@@ -15,7 +15,8 @@ import sys
 import tempfile
 import time
 
-WORKFLOW_VERSION = "1.0"
+WORKFLOW_VERSION = "1.1"
+COMMAND_GATES = {"normal", "typecheck", "lint", "arch", "build", "perf"}
 SUCCESS = {"VERIFIED", "INTEGRATED"}
 STATUSES = {"PASS", "PARTIAL", "PENDING", "BLOCKED", "NOT_APPLICABLE"}
 DEEP_GATES = {"hotspot-audit", "build", "residual-risk"}
@@ -111,43 +112,58 @@ def workspace_snapshot(root: Path) -> dict:
     }
 
 
-def plan_fingerprint(manifest: dict) -> str:
+def review_inputs(manifest: dict) -> dict:
     payload = {
         key: manifest[key]
-        for key in ("workflow_version", "target", "authorization", "depth", "required_gates", "risks")
+        for key in ("workflow_version", "mode", "target", "scope", "authorization", "depth")
     }
-    payload["required_gates"] = sorted(payload["required_gates"])
+    payload["required_gates"] = sorted(manifest["required_gates"])
     payload["tool_probes"] = manifest.get("tool_probes", {})
     payload["capability_audit"] = manifest.get("capability_audit", {})
+    payload["risks"] = [
+        ({k: v for k, v in r.items() if k not in REPORT_FIELDS} if isinstance(r, dict) else r)
+        for r in manifest["risks"]
+    ]
+    return payload
+
+
+def command_receipts(manifest: dict, directory: Path) -> dict:
+    """Use the same bytes for the plan digest and execution checks."""
+    receipts = {}
+    for name, gate in (manifest.get("gates") or {}).items():
+        if name not in COMMAND_GATES or not isinstance(gate, dict) or gate.get("status") != "PASS":
+            continue
+        refs = gate.get("evidence") or []
+        if not isinstance(refs, list) or not all(text(ref) for ref in refs):
+            raise ValueError(f"{name}: expected execution receipt paths")
+        paths = (directory / ref for ref in refs)
+        receipts[name] = [(path, path.read_bytes() if path.is_file() else None) for path in paths]
+    return receipts
+
+
+def plan_fingerprint(manifest: dict, receipts: dict | None = None) -> str:
+    payload = review_inputs(manifest)
     payload["gates"] = {
         name: ({k: v for k, v in gate.items() if k not in REPORT_FIELDS} if isinstance(gate, dict) else gate)
         for name, gate in manifest["gates"].items()
         if name != "final-verify"
     }
-    payload["risks"] = [
-        ({k: v for k, v in r.items() if k not in REPORT_FIELDS} if isinstance(r, dict) else r)
-        for r in payload["risks"]
-    ]
+    if receipts is None:
+        receipts = command_receipts(manifest, Path("."))
+    payload["receipt_sha256"] = {
+        name: [hashlib.sha256(raw).hexdigest() if raw is not None else None for _, raw in records]
+        for name, records in receipts.items()
+    }
     return digest(payload)
 
 
 def preflight_fingerprint(manifest: dict) -> str:
-    payload = {
-        key: manifest[key]
-        for key in ("workflow_version", "target", "authorization", "depth")
-    }
-    payload["required_gates"] = sorted(manifest["required_gates"])
-    payload["risks"] = [
-        ({k: v for k, v in r.items() if k not in REPORT_FIELDS} if isinstance(r, dict) else r)
-        for r in manifest["risks"]
-    ]
+    payload = review_inputs(manifest)
     payload["waivers"] = {
         name: gate.get("applicability")
         for name, gate in manifest["gates"].items()
         if gate.get("status") == "NOT_APPLICABLE"
     }
-    payload["tool_probes"] = manifest.get("tool_probes", {})
-    payload["capability_audit"] = manifest.get("capability_audit", {})
     payload["allocation"] = manifest.get("allocation")
     return digest(payload)
 
@@ -307,7 +323,10 @@ def run_command_gate(root: Path, state_path: Path, run_spec_path: Path, run_dir:
     before_hashes = fingerprint_files(root, input_files)
 
     run_dir.mkdir(parents=True, exist_ok=True)
+    if any(run_dir.iterdir()):
+        raise ValueError("use a new run directory to preserve existing evidence")
     log_path = run_dir / "output.log"
+    log_path.touch(exist_ok=False)  # Claim the directory before starting a concurrent run.
     env = dict(os.environ)
     for k, v in (spec.get("env") or {}).items():
         env[str(k)] = str(v)
@@ -374,6 +393,9 @@ def check_manifest(root: Path, manifest_path: Path, previous_path: Path | None =
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("schema_version") != 1:
         errors.append("unsupported schema_version")
+    if manifest.get("workflow_version") != WORKFLOW_VERSION:
+        errors.append(f"refresh workflow_version and reviews in a {WORKFLOW_VERSION} draft")
+    directory = manifest_path.resolve().parent
     mode = manifest.get("mode")
     depth = manifest.get("depth")
     if mode not in MODES or depth not in ("default", "deep"):
@@ -391,6 +413,7 @@ def check_manifest(root: Path, manifest_path: Path, previous_path: Path | None =
         errors.append(f"missing mandatory gates: {', '.join(missing_mandatory)}")
 
     gates = manifest.get("gates") or {}
+    receipts = command_receipts(manifest, directory)
     for gate_id in sorted(req):
         gate = gates.get(gate_id)
         if not isinstance(gate, dict):
@@ -401,6 +424,9 @@ def check_manifest(root: Path, manifest_path: Path, previous_path: Path | None =
             errors.append(f"invalid status for {gate_id}: {status}")
             continue
         if status == "NOT_APPLICABLE":
+            if gate_id == "final-verify":
+                errors.append("final-verify: required for completion")
+                continue
             app = gate.get("applicability") or {}
             if app.get("kind") not in ("OUT_OF_SCOPE", "NO_APPLICABLE_RISK") or not text(app.get("reason")):
                 errors.append(f"{gate_id}: NOT_APPLICABLE requires applicability.kind and reason")
@@ -414,7 +440,7 @@ def check_manifest(root: Path, manifest_path: Path, previous_path: Path | None =
             if not ev:
                 errors.append("final-verify: missing verdict evidence")
             else:
-                vpath = Path(ev[0])
+                vpath = directory / ev[0]
                 if not vpath.is_file():
                     errors.append(f"final-verify: missing verdict file {vpath}")
                 else:
@@ -423,29 +449,30 @@ def check_manifest(root: Path, manifest_path: Path, previous_path: Path | None =
                         errors.append(f"final-verify: verdict is {verdict.get('verdict')}")
                     if verdict.get("candidate") != manifest.get("candidate"):
                         errors.append("final-verify: verdict candidate mismatch")
-                    if verdict.get("plan") != plan_fingerprint(manifest):
+                    if verdict.get("plan") != plan_fingerprint(manifest, receipts):
                         errors.append("final-verify: verdict plan fingerprint mismatch")
                     if verdict.get("review") not in ("independent", "inline"):
                         errors.append("final-verify: invalid review mode")
                     if verdict.get("review") == "inline" and not text(verdict.get("limitation")):
                         errors.append("final-verify: inline review requires limitation")
-        elif gate_id in ("normal", "typecheck", "lint", "arch", "build", "perf"):
-            ev = gate.get("evidence") or []
-            if not ev:
+        elif gate_id in COMMAND_GATES:
+            if not receipts[gate_id]:
                 errors.append(f"{gate_id}: missing execution receipt")
-            else:
-                rpath = Path(ev[0])
-                if not rpath.is_file():
-                    errors.append(f"{gate_id}: missing receipt file {rpath}")
-                else:
-                    rec = json.loads(rpath.read_text(encoding="utf-8"))
-                    if rec.get("exit") != 0:
-                        errors.append(f"{gate_id}: execution receipt exit is {rec.get('exit')}")
-                    if rec.get("candidate") != manifest.get("candidate"):
-                        errors.append(f"{gate_id}: execution receipt candidate mismatch")
-                    log_p = Path(rec.get("log_path", ""))
-                    if not log_p.is_file() or sha256_file(log_p) != rec.get("log_sha256"):
-                        errors.append(f"{gate_id}: log missing or hash mismatch")
+            for path, raw in receipts[gate_id]:
+                if raw is None:
+                    errors.append(f"{gate_id}: missing receipt file {path}")
+                    continue
+                rec = json.loads(raw)
+                if not isinstance(rec, dict) or rec.get("kind") != "execution" or rec.get("gate") != gate_id:
+                    errors.append(f"{gate_id}: execution receipt gate mismatch in {path}")
+                    continue
+                if type(rec.get("exit")) is not int or rec["exit"] != 0:
+                    errors.append(f"{gate_id}: execution receipt exit is {rec.get('exit')} in {path}")
+                if rec.get("candidate") != manifest.get("candidate"):
+                    errors.append(f"{gate_id}: execution receipt candidate mismatch in {path}")
+                log = path.parent / rec["log_path"] if text(rec.get("log_path")) else None
+                if log is None or not log.is_file() or sha256_file(log) != rec.get("log_sha256"):
+                    errors.append(f"{gate_id}: log missing or hash mismatch for {path}")
 
     for idx, risk in enumerate(manifest.get("risks") or []):
         src = risk.get("contract_source")
@@ -453,23 +480,24 @@ def check_manifest(root: Path, manifest_path: Path, previous_path: Path | None =
             errors.append(f"risk[{idx}]: invalid contract_source {src}")
 
     if depth == "deep":
-        preflight = manifest.get("preflight") or {}
-        if not preflight.get("path") or not Path(preflight["path"]).is_file():
-            errors.append("deep mode requires preflight verdict file")
-        else:
-            pf = json.loads(Path(preflight["path"]).read_text(encoding="utf-8"))
-            if pf.get("verdict") != "PASS":
-                errors.append(f"preflight verdict is {pf.get('verdict')}")
-        for tool, probe in (manifest.get("tool_probes") or {}).items():
-            for perr in probe_errors(probe, root, tool):
-                errors.append(f"probe[{tool}]: {perr}")
+        errors.extend(preflight_errors(manifest, directory, root))
 
     if manifest.get("outcome") not in SUCCESS:
         errors.append(f"outcome is {manifest.get('outcome')}, expected VERIFIED or INTEGRATED")
+    if mode in ("VERIFY", "DISCOVER") and manifest.get("outcome") == "INTEGRATED":
+        errors.append(f"{mode} cannot declare INTEGRATED")
+
+    iterations = manifest.get("feedback_iterations", 0)
+    if type(iterations) is not int or not 0 <= iterations <= 2:
+        errors.append("feedback_iterations must be between zero and two")
 
     if previous_path is not None:
         prev = json.loads(previous_path.read_text(encoding="utf-8"))
-        if prev.get("feedback_iterations", 0) > manifest.get("feedback_iterations", 0):
+        for field in ("mode", "depth", "target", "scope", "authorization"):
+            if prev.get(field) != manifest.get(field):
+                errors.append(f"{field} changed since previous checkpoint")
+        prior = prev.get("feedback_iterations", 0)
+        if type(prior) is not int or type(iterations) is not int or prior > iterations:
             errors.append("feedback_iterations cannot decrease")
 
     return errors
@@ -570,7 +598,9 @@ def main() -> int:
             res = run_command_gate(args.root, args.state, args.spec, args.run_dir)
             print(json.dumps(res, indent=2))
         elif args.cmd == "plan":
-            print(plan_fingerprint(json.loads(args.manifest.read_text(encoding="utf-8"))))
+            manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+            receipts = command_receipts(manifest, args.manifest.resolve().parent)
+            print(plan_fingerprint(manifest, receipts))
         elif args.cmd == "preflight":
             payload = json.loads(args.file.read_text(encoding="utf-8"))
             if args.check:
@@ -599,7 +629,7 @@ def main() -> int:
             usable = max(0, rem - args.reserve)
             print(json.dumps({"remaining_seconds": rem, "reserve_seconds": args.reserve, "usable_seconds": usable}))
             return 0 if rem > args.reserve else 1
-    except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     return 0

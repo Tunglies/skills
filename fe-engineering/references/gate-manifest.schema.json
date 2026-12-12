@@ -36,7 +36,7 @@
     "risks": { "type": "array" },
     "tool_probes": { "type": "object" },
     "capability_audit": { "type": "object" },
-    "feedback_iterations": { "type": "integer", "minimum": 0 },
+    "feedback_iterations": { "type": "integer", "minimum": 0, "maximum": 2 },
     "repair_history": { "type": "array" },
     "outcome": {
       "enum": ["PENDING", "VERIFIED", "INTEGRATED", "PARTIAL", "BLOCKED"]

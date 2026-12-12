@@ -22,6 +22,7 @@ Load `fe-engineering` and inspect project `package.json`, `AGENTS.md`, and any m
 
 ## Evidence & boundary rules
 
+- Under HARDEN or RESUME, return the check results to the parent. It freezes the plan and dispatches the final audit once. Inherit its depth and remaining budget.
 - Reuse historical results only when source inputs, `package.json`/lockfile, Node/package-manager/toolchain, and commands match; honor `fresh=true` by re-executing selected gates.
 - Never claim native WebView/desktop runtime performance or memory equivalence from Vite/Chrome or jsdom/Vitest results.
 - Capture manifest-backed check provenance with `fe_gate.py run` when a gate manifest is supplied. Return exact commands, cwd, exit codes, counts, reused vs fresh evidence, skipped/blocked checks, and next action. Write a report only at an explicit local path outside the checkout.

@@ -2,7 +2,7 @@
 
 The Rust engineering harness uses workflow **5.2** and checkpoint schema **1**. The original execution-time evidence runner, gate validator and fixture suite live together in [rust-engineering/scripts](rust-engineering/scripts). The [Rust workflow guide](rust-engineering/references/README.md) covers depth, budgets, completion and examples.
 
-The unified Frontend engineering harness (`fe-*`) mirrors the same **Mode + Gate + Independent Verifier** architecture using workflow **1.0** and checkpoint schema **1**, with deterministic hotspot scanning in [fe-discover/scripts](fe-discover/scripts), gate evidence in [fe-engineering/scripts](fe-engineering/scripts), and usage details in the [Frontend workflow guide](fe-engineering/references/README.md). The other top-level skills retain their existing installer.
+The unified Frontend engineering harness (`fe-*`) mirrors the same **Mode + Gate + Independent Verifier** architecture using workflow **1.1** and checkpoint schema **1**, with deterministic hotspot scanning in [fe-discover/scripts](fe-discover/scripts), gate evidence in [fe-engineering/scripts](fe-engineering/scripts), and usage details in the [Frontend workflow guide](fe-engineering/references/README.md). The other top-level skills retain their existing installer.
 
 ## Install and update
 
@@ -39,9 +39,11 @@ OpenCode and Codex share one registration per skill at `~/.agents/skills/<id>`. 
 
 ### Frontend entries
 
+Both harnesses use `defect-remediation`. An FE-only installation includes that procedure and the nine `fe-*` skills. If an older OpenCode copy shadows the shared procedure, migrate the audited Rust installation first. Roll back incremental installations newest first.
+
 | Entry | OpenCode | Codex | Antigravity | Scope |
 | --- | --- | --- | --- | --- |
-| Discover | `/fe/discover` | `$fe-discover` | `/fe-discover` | Read-only hotspot scan & 4-way audit |
+| Discover | `/fe/discover` | `$fe-discover` | `/fe-discover` | Read-only hotspot scan and focused or cross-layer audit |
 | Verify | `/fe/verify` | `$fe-verify` | `/fe-verify` | Read-only typecheck, lint, arch & test gates |
 | Remediate | `/fe/remediate` | `$fe-remediate` | `/fe-remediate` | One confirmed defect & justified regression |
 | Performance | `/fe/perf` | `$fe-perf` | `/fe-perf` | JS/Browser vs native WebView benchmark |
@@ -67,13 +69,15 @@ Antigravity   /rust-resume /tmp/rust-example/task-state.md budget=20m
 
 Use a persistent external directory for durable tasks. Read canonical JSON first. The publishing parent supplies `--origin CLIENT` for diagnostics. Resume compares candidate and semantic plan fingerprints, required tools, execution receipts, deadlines and prior transitions. An origin change alone leaves evidence applicable. The gate checker must pass before declaring VERIFIED (including no-change convergence) or INTEGRATED. Open required work remains PARTIAL or BLOCKED. The [gate protocol](rust-engineering/references/gates.md) specifies the v5.1 fallback, two-iteration repair limit and deadline.
 
+Frontend workflow 1.1 keeps schema 1. When resuming 1.0 tasks, preserve the original state and valid per-gate receipts. Refresh the affected reviews in a sibling draft under the [frontend gate protocol](fe-engineering/references/gates.md#resume-and-evidence-reuse). Report edits alone leave review fingerprints unchanged.
+
 ## Independent verifier
 
 The [shared protocol](rust-engineering/references/verifier.md) defines separate applicability preflight and final audits. Give a fresh child the objective, scope, input identities, summaries and evidence paths. The parent owns execution, scratch, state and publication. Return a missing prerequisite or a failed verdict to the parent. If independent context or required read access is unavailable, report the limitation. Keep any gate that requires independence open. The documented v5.1 inline fallback carries an explicit limitation where admissible.
 
 | Tested client | Native adapter and acceptance boundary |
 | --- | --- |
-| OpenCode | `agents/rust-verifier.md` preserves the installed default-deny permissions, read/search grants, secret-file prompts and 12-step limit. |
+| OpenCode | Both verifier adapters specify default-deny permissions, read/search grants, secret-file prompts and a 32-step limit. |
 | Codex CLI | `$CODEX_HOME/agents/rust-verifier.toml` (default `~/.codex`) uses a fresh context. The role inherits the parent's sandbox. For a writable parent, use a fresh read-only session for the audit, e.g. `codex exec --sandbox read-only -C "$PROJECT" - < "$AUDIT_REQUEST"`. The local request must reference the trusted shared verifier protocol, objective, phase and exact artifacts. Apply the shared deadline. If the new process cannot get the required isolation or read the evidence, record the gate as open. |
 | Antigravity App | The installed panel discovered all 18 directory links and one `rust-verifier` inside the symlinked, local `rust-engineering-verifier` plugin. Its tool list allows reading and returning findings. The standalone global agent file did not appear in Custom Agents in the same build. Model dispatch was outside installation testing. |
 
@@ -86,6 +90,8 @@ Run the following from the skills checkout. Supply absolute paths to the project
 ```sh
 python3 -B rust-engineering/scripts/test_rust_gate.py
 python3 -B tests/test_rust_portability.py
+python3 -B fe-engineering/scripts/test_fe_gate.py
+python3 -B tests/test_fe_portability.py
 python3 -B rust-engineering/scripts/rust_gate.py plan "$MANIFEST"
 python3 -B rust-engineering/scripts/rust_gate.py check --root "$PROJECT" "$MANIFEST"
 ```
