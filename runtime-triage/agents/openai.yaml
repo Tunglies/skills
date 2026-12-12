@@ -1,0 +1,4 @@
+interface:
+  display_name: "Runtime Triage"
+  short_description: "Isolate live symptoms across builds and device states"
+  default_prompt: "Use $runtime-triage to compare these observations and identify the smallest useful reproduction step."
