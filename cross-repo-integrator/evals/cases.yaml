@@ -22,6 +22,8 @@ cases:
       mode: map
       writes: false
       repository_graph: true
+      implicit_irs: false
+      writers: 0
 
   - id: implement-through-one-irs
     prompt: 'Implement the API change in the library and both consumers using IRS, with independent review and no commits.'

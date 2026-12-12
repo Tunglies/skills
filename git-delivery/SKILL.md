@@ -19,7 +19,9 @@ Turn a ready change into only the Git state transition the user actually authori
 - Amend, history rewrite, branch replacement, force update, remote deletion, and other destructive or network mutations require explicit authorization and a resolved exact target.
 - Do not publish releases or tags. Route those to separately authorized release work.
 
-## Choose One Mode
+## Select a mode for each requested action
+
+For a sequence such as commit and push, verify each result before starting its dependent action. Keep inspection-only requests read-only.
 
 - **Inspect readiness:** Report whether a reviewed change is ready for a specific delivery action and what remains; make no mutations.
 - **Inspect PR:** Read one resolved existing PR and report its delivery state without pushing or mutating the PR, branch, reviews, checks, or merge state.

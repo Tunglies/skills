@@ -8,7 +8,7 @@ description: >-
   should use the repository workflow without automatically activating this skill.
   Infer mode from intent; ambiguous goals remain read-only.
 metadata:
-  version: "1.4.1"
+  version: "1.5.0"
 ---
 
 # Task Architect
@@ -35,10 +35,14 @@ this workflow does not assume repository access, delegation, or a PR deliverable
   status questions do not cancel it. A bare invocation continues an identifiable
   task; with none, ask only "What would you like to plan?" Do not ask the user to
   specify a mode or repeat an invocation to continue approved work.
-- Investigate repository facts before asking for decisions. Ask at most three
-  material questions per round, only for missing choices that affect correctness,
-  scope, risk, or external effects. Mark blockers; silence is not approval. With no
-  human channel, stop affected work and report the unresolved decision.
+- Check local evidence first. For routine, reversible choices inside the approved
+  scope, follow project conventions and state material assumptions. Before settling
+  a consequential trade-off, offer a recommendation and a viable alternative with
+  their effects. Ask only for unresolved decisions (up to three per round).
+- Pause only work that depends on a missing answer or approval. Continue independent
+  authorized work within the applicable gates. Apply each reply to its decision
+  and stage, then resume what it unlocks. Silence grants nothing. If the human
+  channel is unavailable, report the unresolved choice and affected work.
 - Distinguish verified facts, inferences, and unknowns. Bind claims to relevant
   source, revision, and observations. If the repository is unavailable, say so;
   never invent paths, results, permissions, or approvals.

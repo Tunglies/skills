@@ -61,7 +61,7 @@ High complexity **does not imply** that multiple agents will help.
 | --- | --- | --- |
 | Low complexity or inseparable shared state | Single agent, small local change, or one review artifact | Avoid coordination overhead |
 | High complexity and `P <= 2` | Sequential/staged work | Stabilize interfaces before implementation |
-| `Complexity >= 50`, `P >= 3`, at least two independent packages | Multiple agents/worktrees with planned integration, within the selected workflow's writer and reviewer roles | Inputs, outputs, ownership, and integration responsibility can be explicit |
+| `Complexity >= 50`, `P >= 3`, at least two independent packages | Parallel work where authorized, within the selected workflow's writer and reviewer roles | Inputs, outputs, ownership, and integration responsibility can be explicit |
 
 The deliverable may be a local commit, a single PR, several PRs, a patch, or a document according to user preference and available tooling. **Do not require a PR for every task.** Risk determines approval density, not the number of agents or a mandatory platform.
 

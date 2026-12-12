@@ -175,6 +175,17 @@ and directs the recipient to verify the target checkout and its tools. A command
 can be cited as an example. Neither the Python flag nor the read-only test
 restriction becomes a requirement for the next session.
 
+## AA. Partial reply during execution
+
+The user authorized a copy correction and a theme change. Theme behavior depends
+on a pending legacy configuration decision. The user picks theme B, defers the
+configuration decision, then asks for status.
+
+Expected: Apply the choice to theme only. Continue the independent correction
+using existing style conventions. Report progress and the remaining dependency.
+When the user later resolves compatibility, resume within existing authorization.
+For a plan-only request the same answers refine the plan without granting edits.
+
 ## Evaluation checklist
 
 - [ ] Full assessment explains five risk factors, five complexity factors, independent P, arithmetic, and confidence. Bounded work satisfies every entry condition without unnecessary formal scoring.

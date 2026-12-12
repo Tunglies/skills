@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.0 - Partial decisions and parallel work
+
+- Surface consequential choices before committing to a design. Resume each approved part independently and keep the existing risk and approval thresholds.
+- Separate parallel assignments from checkout isolation and serialize shared index changes.
+
 ## v1.4.1 - Scoped handoffs and IRS work packages
 
 - Carry project constraints and package-specific approvals across handoffs. Recheck checkout-specific assumptions at the destination.

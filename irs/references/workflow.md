@@ -7,7 +7,7 @@
 - **Simplification reviewer:** Gets behavior boundary, non-goals, budget, full diff, and validation evidence, without the other reviewer's conclusions.
 - **Main agent:** Records state and findings, reads the diff, dispatches gates, validates, and performs authorized delivery. It does not edit when another agent owns the writer role.
 
-Use distinct reviewers with independent initial context; do not pass one reviewer’s conclusions to the other. Reuse those reviewers for corrections on the same task. Use available delegation tools without assuming particular model names or configuration. If delegation is unavailable, continue authorized preparation and identify missing independent gates; never report self-review as independent approval.
+Start distinct reviewers without inherited conversation (e.g. `fork_turns="none"` where supported). Give each a self-contained brief and the same candidate identity. Keep their conclusions separate. Verify each reviewer's own role, candidate and verdict before counting that review. A completion event alone is insufficient. Reuse the reviewers for corrections on this task. If independent context or delegation is unavailable, continue authorized preparation and identify the missing gates.
 
 Delegate bounded independent reads, caller analysis, or validation when they can improve coverage or reduce elapsed work. Give each delegate its scope, snapshot, output, and stop condition; the main agent integrates results and resolves disagreements. Keep edits with the sole writer, and avoid concurrent checks that mutate shared build or generated state. Do not spawn agents for trivial work that the current role can finish directly, or wait idle while independent work remains.
 

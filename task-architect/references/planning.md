@@ -25,15 +25,11 @@ Evidence that could change a decision must be refreshed if stale or contradicted
 
 ## 5. Phase D - Decision interview and ledger
 
-Ask at most **three high-value questions per round**, typically fewer. Prioritize choices that materially change behavior or architecture. Do not ask humans for repository facts that an available tool can verify.
-
-Each consequential question includes:
-
-- The specific decision and why it matters.
-- Options A/B (or C) with concrete trade-offs.
-- A conditional recommendation, not a silently selected answer.
-- Whether the question is `Blocking`.
-- A conservative default only when non-blocking, low-risk, and reversible.
+Use the [entrypoint](../SKILL.md#authority-and-mode) to decide when to ask. Bring
+the human in while the choice is still open. Lead with the observed consequence
+and the recommended option. Name what would wait and what can proceed. Group
+independent choices with distinct labels. If one answer determines the options
+for another, ask that one first.
 
 Maintain a **Decision Ledger**:
 
@@ -44,6 +40,7 @@ Maintain a **Decision Ledger**:
 Rules:
 
 - `Proposed` is not `Approved`. Inferred preferences and decisions from unrelated past tasks are not current authorization.
+- For a partial answer, update only the choices it resolves. Keep deferred items pending without prompting again while independent work remains. If a reply refers to superseded options, clarify the changed consequence before acting on that part.
 - When `Blocking` decisions remain unresolved, you may provide investigation prompts and conditional plans, but not a falsely authorized implementation-ready prompt.
 - Reversible, non-blocking defaults must be labeled as assumptions and must not silently alter product semantics.
 - Respect rejected alternatives. Do not reintroduce them through a subagent or a different work package.
@@ -77,7 +74,7 @@ For each implementation or investigation task, create a **Work Package Contract*
 | `Risk / Gates / Stop` | Current tier, approval points, pause conditions |
 | `Verification` | Tests/measurements and evidence when they cannot be run |
 
-One assistant may combine compatible roles. Keep independent reviewers separate from the writer. The **human owner alone provides human approval**. Delegate when it improves the outcome or provides required independent review. Where parallel implementation is permitted, stabilize shared interfaces and give writers disjoint files and worktrees.
+One assistant may combine compatible roles. Keep independent reviewers separate from the writer. The **human owner alone provides human approval**. Where parallel implementation is permitted, stabilize interfaces and assign disjoint files. Share the session's checkout and serialize index changes unless the task calls for isolation. Preserve any sole-writer rule.
 
 ## 7. Phase F - Compile a portable handoff prompt
 

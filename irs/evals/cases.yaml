@@ -303,3 +303,11 @@ cases:
       independent_delta_review: true
       full_candidate_consistency_checked: true
       unrelated_runtime_rerun: false
+
+  - id: stale-review-after-correction
+    prompt: 'Candidate B replaces A. Correctness approved B. Simplification approved A and the new reviewer job ended, but its response is missing. Can IRS declare readiness?'
+    expected:
+      ready: false
+      reuse_correctness_for_b: true
+      require_simplification_verdict_for_b: true
+      reviewer_contexts_independent: true
