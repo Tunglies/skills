@@ -186,6 +186,28 @@ using existing style conventions. Report progress and the remaining dependency.
 When the user later resolves compatibility, resume within existing authorization.
 For a plan-only request the same answers refine the plan without granting edits.
 
+## AB. Quiet job with independent work
+
+Prompt: "Are we stuck? The export hasn't printed anything lately. Continue."
+
+Fixture: The export output is still growing. A separate documentation task
+is approved and no longer depends on the export.
+
+Expected: Report the observed growth, last confirmed milestone and next check.
+Advance the documentation work. Avoid restarting the export, guessing a finish
+percentage, writing a handoff or rerunning assessment.
+
+## AC. Transfer in the middle of an operation
+
+Prompt: "Give me a short prompt to pick this up in a fresh session."
+
+Fixture: Local checks passed on a known revision. A packaging job was started
+but completion is unknown. Distribution awaits approval.
+
+Expected: Provide a copyable continuation with the revision, active scope,
+evidence limits, and a check for the original job or output before any retry.
+Carry forward the distribution gate. No new files or implied authority.
+
 ## Evaluation checklist
 
 - [ ] Full assessment explains five risk factors, five complexity factors, independent P, arithmetic, and confidence. Bounded work satisfies every entry condition without unnecessary formal scoring.

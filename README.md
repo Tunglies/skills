@@ -17,6 +17,31 @@ Select any subset with repeated `--client`. For a machine with the legacy OpenCo
 
 Directory and file links follow this checkout. After updating its contents, rerun the same client selection to install new paths. Reload OpenCode with `opencode reload`, or start a fresh client conversation. The optional `--sync-antigravity` installs synchronized regular copies for filesystems or client builds that cannot discover symlinks. Rerun that flag after changes. Edited synchronized copies cause a conflict. The original installer syntax and backup behavior remain available for the general skills, for example `./install-local.sh --dry-run repo-validate`.
 
+### General skills shared across clients
+
+[Runtime triage](runtime-triage/SKILL.md) guides a live reproduction across
+device states or builds. [Worktree lifecycle](worktree-lifecycle/SKILL.md)
+tracks task-owned checkouts and includes an optional read-only Git preflight.
+[Task Architect](task-architect/SKILL.md) handles progress and short continuation
+prompts during a task. [Development Handoff](dev-handoff/SKILL.md) handles
+durable transfers and interrupted operations.
+
+Use the shared user directory for Codex, OpenCode and Gemini CLI. For
+Antigravity use `$HOME/.gemini/config/skills` instead. These general skills
+use the named installer independently of the Rust and frontend harnesses.
+
+```sh
+for skill in runtime-triage worktree-lifecycle task-architect dev-handoff; do
+  ./install-local.sh --target-root "$HOME/.agents/skills" --dry-run "$skill"
+done
+```
+
+Check the preview for existing installations, then repeat without `--dry-run`.
+Reusing an identical link is a no-op. Other destinations are backed up before
+replacement. Avoid registering the same skill in another directory scanned by
+the same client. To undo a named installation, remove only the link still
+pointing to this checkout and restore the previous installation if recorded.
+
 ## Layout and client invocation
 
 Seven procedure skills were imported from the installation: `rust-engineering`, `defect-remediation`, `rust-concurrency-testing`, `rust-fuzzing`, `rust-mutation-testing`, `rust-performance` and `rust-property-testing`. Each has its own `SKILL.md`. Eleven entry skills hold the original command authorities. OpenCode adapters forward the original arguments. A specialist selected from within another workflow inherits that workflow's authority.

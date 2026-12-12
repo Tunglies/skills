@@ -78,6 +78,24 @@ One assistant may combine compatible roles. Keep independent reviewers separate 
 
 ## 7. Phase F - Compile a portable handoff prompt
 
+### Continuing an existing task
+
+When the user wants a prompt to pick up current work, return a short copyable
+prompt in the conversation. Reuse the current contract and keep it brief.
+
+- Goal, scope, authorizations, exclusions, and unresolved decisions by package.
+- Last verified result with revision and evidence limits. Identify the checkout
+  and any work to preserve. Distinguish running, waiting, failed, and unknown.
+- Next independent action, what to recheck before resuming a pending operation,
+  and the next acceptance or stop condition. Include failed attempts only when
+  they prevent a repeat.
+
+Preserve applicable gates and redact private material. Treat worker handles as
+session-local unless proven portable. A prompt request alone writes no record.
+Use the full template below for a new plan or a requested formal handoff.
+
+### Full handoff
+
 Only mark a handoff **`Execution-ready`** when all blocking decisions relevant to that implementation phase are resolved and the required design approvals are explicit. Otherwise mark it **`Draft`** or **`Investigation-only`**.
 
 Generate one self-contained, tool-agnostic handoff prompt with these sections:

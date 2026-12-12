@@ -1,6 +1,6 @@
 ---
 name: dev-handoff
-description: Capture, resume, or close durable development state for cross-session work or an existing handoff. Excludes ordinary status updates, same-turn continuation, and pauses without durable capture.
+description: Capture, resume, or close durable development state for cross-session work or an existing handoff. Skip ordinary status updates, same-turn continuation, non-durable pauses, and requests for a copyable prompt alone.
 ---
 
 # Development Handoff
@@ -14,7 +14,7 @@ Preserve enough revision-bound state that the next worker can continue at the fi
 - Keep handoff records outside worktrees by default. Prefer a user path or established convention; otherwise use `${CODEX_HOME:-$HOME/.codex}/handoffs`.
 - Read before writing. Update only the record that unambiguously belongs to this task; create a distinct record on collision and never overwrite unrelated state.
 - Preserve the user's dirty work. Closing archives or marks a record closed; it does not delete repositories, branches, worktrees, or task artifacts.
-- When durable capture is requested or needed, a pause or stop may Capture immediately at any IRS gate. A non-durable pause does not create a handoff.
+- When durable capture is requested or needed, a pause or stop may Capture immediately at any IRS gate. A non-durable pause or a request for a continuation prompt alone creates no record.
 
 ## Choose One Mode
 

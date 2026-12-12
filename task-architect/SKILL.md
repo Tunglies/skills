@@ -8,7 +8,7 @@ description: >-
   should use the repository workflow without automatically activating this skill.
   Infer mode from intent; ambiguous goals remain read-only.
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # Task Architect
@@ -58,6 +58,11 @@ R2 means design review and staged validation, **not a blanket prohibition on cod
 
 ## Choose The Amount Of Work
 
+For a progress question during active work, use the current task state and
+the progress guidance below. For a requested continuation prompt on that same
+task, use [continuation](references/planning.md#continuing-an-existing-task).
+Neither requires a fresh assessment unless the scope or risk has changed.
+
 For a purely explanatory request with no proposed change, answer the question
 without scoring or workflow artifacts; read definitions only as needed.
 
@@ -103,6 +108,17 @@ interfaces, abstractions, or rewrites need a concrete justification. Keep preser
 behavior and affected failure paths explicit. Coordinate one writer per shared file;
 use agents only when separation improves outcomes or a review is required. Never
 use delegation to bypass permission or unresolved gates.
+
+On long tasks, report meaningful changes and answer status questions promptly.
+Give the last confirmed result, what is running or waiting and why, and the next
+observable milestone. Identify any decision needed and what can proceed now.
+Then continue authorized work. Avoid guessed percentages and repeated plans.
+
+If progress is unclear, check a fresh signal such as output growth, job state,
+or a completed artifact. Silence alone cannot distinguish a slow job from a
+stalled one. Bound polling by the expected milestone. Before retrying, reconcile
+partial effects and active workers. Change the approach when the same attempt
+yields no new evidence. Advance independent packages as dependencies clear.
 
 Use instructions/evidence already in context. Read linked sections when their route
 applies, not every reference by default. Reuse checks only when their relevant inputs

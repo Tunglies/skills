@@ -16,6 +16,11 @@ Record only applicable fields:
 - every repository root, branch, HEAD, worktree fingerprint and completeness, dirty paths, upstream, ahead/behind or unknown divergence, and remotes relevant to delivery;
 - active authorization and explicit exclusions, with their conversation provenance;
 - goal, non-goals, allowed scope, behavior boundary, open decisions, and user-owned changes;
+- for unfinished packages, last confirmed milestone and time, running or waiting
+  work, owner, observable completion signal, next independent action, and any
+  decision blocking that package. Preserve checkout ownership and cleanup scope.
+- for an interrupted operation, last observed effect, a durable way to check
+  its outcome, and the condition for a safe retry. Mark unknown outcomes explicitly.
 - active IRS contract identity, mode, gate, completed gates, findings and dispositions, writer continuity, and diff budget;
 - validation ledger revision, commands, results, evidence class, gaps, and stale conditions;
 - repository/dependency graph, delivery order, version or revision mapping, locks, and temporary wiring;
@@ -40,6 +45,12 @@ When durable capture is requested or needed, a pause or stop is an interrupt pat
 3. Compare record versus live state field by field. Classify differences as expected progress, stale evidence, conflicting work, unavailable fact, or harmless metadata drift.
 4. Update the active IRS Canonical Contract when present. Resume at the earliest gate invalidated by diff, revision, evidence, or authorization drift; do not repeat unchanged gates.
 5. Reconcile drift with the live request and existing authorization. Continue expected in-scope progress; ask only when conflicting work, ambiguous task identity, or a change outside the authorized outcome prevents a safe next action. Explain the missing fact and impact, and continue independent authorized work.
+
+Before restarting interrupted work, check the original operation or its output
+against the recorded task and revision. A stale process ID or a missing session
+does not establish failure. Reuse a verified result, observe a live job, or
+resume from a confirmed safe point. If a duplicate could have lasting effects,
+hold only that retry until the outcome is known. Continue independent work.
 
 Preserve the original goal and unfinished actions when incorporating a new constraint or status question. A request to resume authorized work continues beyond this record update; a request only to inspect drift remains read-only.
 

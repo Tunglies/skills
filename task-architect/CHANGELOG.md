@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.6.0 - Long-running tasks and continuation
+
+- Tie progress to observed milestones and reconcile pending operations before retries.
+- Reuse the active contract for a continuation prompt without repeating planning.
+
 ## v1.5.0 - Partial decisions and parallel work
 
 - Surface consequential choices before committing to a design. Resume each approved part independently and keep the existing risk and approval thresholds.
