@@ -54,7 +54,7 @@ When integrating Loom, discover the actual Cargo model target; it may be a libra
 
 ## Integration, completion and resume
 
-HARDEN automatically runs a final read-only VERIFY phase. It prefers the bounded `rust-verifier` child for an independent audit; if unavailable, it records that limitation and audits in a separate inline phase. Verifier or checker failures reopen only affected work, with at most two automatic feedback iterations by default. No manual `rust-verify` is needed after HARDEN.
+HARDEN automatically runs a final read-only VERIFY phase. It prefers the bounded `rust-verifier` child for an independent audit; if unavailable, record the limitation. Inline review is admissible only where the checker allows it. Deep high-relevance or Loom waivers, semantic retries and changes to candidate, rules or plan require independent final review. Verifier or checker failures reopen only affected work, with at most two automatic feedback iterations by default. No manual `rust-verify` is needed after HARDEN.
 
 The [gate protocol](gates.md) documents the JSON manifest, method-specific evidence fingerprints, workspace drift checks, completion checker, manual override limits, and debugging. All required applicable gates must record `PASS`; only justified `NOT_APPLICABLE` decisions can exclude a method. HARDEN and RESUME run the checker before reporting `VERIFIED` or `INTEGRATED`. The checker validates structure and evidence identity; the verifier assesses semantics. Since 5.2 every risk row records its contract source; a row whose strongest source is callers and tests or the implementation also records the inputs probed, and an `implementation-only` row names that source in `limitations`.
 

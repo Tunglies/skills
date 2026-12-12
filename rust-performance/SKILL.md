@@ -20,10 +20,12 @@ Inherit the top-level execution mode and available probe budget from `rust-engin
 
 ## Workflow
 
+For a baseline alone, repeat the same workload on the identified version. Record absolute results, variability, correctness and a replay command. Stop there. Use paired runs and relative metrics only for a requested comparison with a real candidate.
+
 1. Define the objective, acceptance criterion, and representative workloads. Establish a reproducible baseline and compare with an identified candidate when available.
 2. Use identical harnesses, inputs, semantics, toolchains, and build profiles. Separate setup, steady state, and contention.
-3. Run repeated independent comparisons, alternating execution order. Preserve raw outputs, build identity, and environment locally. Compare absolute costs and relative changes; distinguish measurement uncertainty from repeatable regressions.
-4. Verify functional correctness before recommending an optimization. The limiter's `bench/README.md` and `bench/compare.sh` show paired runs, alternating order, hashes, and local Criterion logs. A prepared Linux instruction-count recipe is not a run.
+3. For comparisons, alternate execution order across independent pairs. Preserve raw outputs, build identity, and environment locally. Compare absolute costs and relative changes; distinguish measurement uncertainty from repeatable regressions.
+4. Verify functional correctness before recommending an optimization. A prepared Linux instruction-count recipe is not a run.
 
 ## Constraints, verification, and stopping
 
@@ -31,4 +33,4 @@ Do not claim equivalence without measurements. A run-to-run range is not a confi
 
 ## Report
 
-Record hardware, OS, toolchain, profile, baseline/candidate and binary identities, workload definitions, absolute and relative changes, uncertainty and reproducibility, correctness checks, exact commands, local artifact paths, limitations, and recommendation.
+Record hardware, OS, toolchain, profile, baseline/candidate and binary identities, workload definitions, absolute results and any relative changes, uncertainty and reproducibility, correctness checks, exact commands, local artifact paths, limitations, and recommendation.
