@@ -5,7 +5,7 @@ Use this checklist in `fe-discover` when investigating redundant cloning, heap c
 ## 1. Subscription Fragmentation Checks
 
 - **Event bus vs ad-hoc listeners:** Verify whether IPC/desktop `listen()`, WebSocket, or DOM global listeners are centralized in one bus/singleton or registered independently per component/hook mount.
-- **Nested hook multiplication:** Trace every custom hook into its internal hooks. A component calling `useVisibility()` AND calling a domain data hook (which internally calls a monitor hook -> `useVisibility()`) registers **2x** window/DOM listeners and IPC probes for one visibility state.
+- **Nested hooks:** Two calls to `useVisibility()` may share one refcounted listener or install separate callbacks. Trace registration identity, IPC probes and last-subscriber cleanup through mount, unmount and remount before recommending consolidation.
 - **Per-row / per-card subscriptions:** Inspect virtualized rows, list cards, table rows, and stream items. Flag per-item timers, WebSockets, or `listen()` calls. Accept shared singletons (e.g., one module clock via `useSyncExternalStore`).
 - **Replace-semantics listener maps:** Watch for `map.set(key, listener)` without refcounting or a `Set`. A second subscriber silently overwrites the first, and the first unmount deletes the key.
 - **Unstable listener dependencies:** Inline `onScroll`, `onMessage`, or `handleNotice` callbacks passed into `useEffect([cb])` detach/reattach listeners or tear down entire event buses on every render.

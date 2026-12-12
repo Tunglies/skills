@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 FE_COMMANDS = "discover harden help perf remediate resume verify".split()
-FE_SKILLS = "fe-engineering fe-performance".split() + ["fe-" + c for c in FE_COMMANDS]
+FE_SKILLS = "fe-engineering fe-performance defect-remediation".split() + ["fe-" + c for c in FE_COMMANDS]
 
 
 class FePortability(unittest.TestCase):
@@ -59,6 +59,51 @@ class FePortability(unittest.TestCase):
         )
         self.invoke(self.installer, "--rollback", receipt)
         self.assertFalse((self.home / ".local/bin/fe-help").is_symlink())
+        self.assertFalse((self.home / ".agents/skills/defect-remediation").is_symlink())
+
+    def test_fe_only_rejects_duplicate_legacy_procedure(self):
+        legacy = self.home / "config/opencode/skills/defect-remediation"
+        legacy.mkdir(parents=True)
+        (legacy / "SKILL.md").write_text("local changes")
+        result = self.invoke(self.installer, *self.clients, "--dry-run", ok=False)
+        self.assertIn(str(legacy), result.stderr)
+        self.assertEqual((legacy / "SKILL.md").read_text(), "local changes")
+
+    def test_shared_procedure_survives_incremental_rollback(self):
+        shared = self.home / ".agents/skills/defect-remediation"
+        for order in (("rust", "fe"), ("fe", "rust")):
+            receipts = []
+            for harness in order:
+                result = self.invoke(self.installer, "--client", "codex", "--harness", harness)
+                receipts.append(Path(result.stdout.split("Rollback receipt: ")[1].strip()))
+            self.invoke(self.installer, "--rollback", receipts[1])
+            self.assertEqual(shared.resolve(), ROOT / "defect-remediation")
+            self.invoke(self.installer, "--rollback", receipts[0])
+            self.assertFalse(shared.is_symlink())
+
+    def test_single_file_scan_matches_directory_and_python(self):
+        scanner = ROOT / "fe-discover/scripts/scan_hotspots.py"
+        src = self.home / "src"
+        src.mkdir()
+        path = src / "status:panel.tsx"
+        path.write_text("export function useStatus() {\n  const onFocus: () => void = useVisibility()\n"
+                        "  setTimeout(onFocus, 0)\n  setTimeout(onFocus, 1)\n}\n")
+        for target in (src, path):
+            for backend in ("default", "python"):
+                with self.subTest(target=target, backend=backend):
+                    env = self.env if backend == "default" else dict(self.env, PATH=str(self.home))
+                    result = subprocess.run(
+                        [sys.executable, "-B", scanner, target, "--json", "--max-per-category", "1"],
+                        env=env, text=True, capture_output=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    categories = json.loads(result.stdout)["categories"]
+                    self.assertTrue(categories["timers_and_polling"]["truncated"])
+                    hits = categories["listeners_and_observers"]
+                    self.assertEqual(hits["count"], 1)
+                    self.assertEqual(hits["samples"][0]["file"], str(path))
+                    self.assertEqual(hits["samples"][0]["line"], 2)
+                    self.assertFalse(hits["truncated"])
 
     def test_cross_client_fe_gate_and_hotspot_scanner(self):
         self.invoke(self.installer, *self.clients)

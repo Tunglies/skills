@@ -20,13 +20,15 @@ The top-level command sets execution mode and limits; nested skill loads, depth,
 
 ## Discovery partitioning and anti-false-positive rules
 
-`fe-discover` runs `scan_hotspots.py` first, then inspects 4 non-overlapping frontend slices in parallel:
+`fe-discover` uses `scan_hotspots.py --json` to locate candidates. Follow a focused call chain directly. For broad audits, cover these four areas where applicable and parallelize independent reads when permitted.
 1. **Transport, Bus & Providers** (`services/`, `providers/`, `api/`)
 2. **Store, State & Hooks** (`store/`, `hooks/`, `queries/`)
 3. **Pages & Routes** (`pages/`, `routes/`, `views/`)
 4. **Components & Utilities** (`components/`, `utils/`)
 
 Every finding must trace nested hooks to the bottom (catching listener multiplication such as nested `useVisibility`), verify whether dual-cache writes are reference sharing vs deep clones, check actual caller arguments, and distinguish unbounded leaks from bounded churn and intentional structural sharing.
+
+For `fe-verify`, the default `fresh=false` allows reuse only with matching source inputs, manifest, lockfile, toolchain, commands and evidence. `fresh=true` reruns the selected gates at the requested depth. It does not expand scope or authorize repairs.
 
 ## Harden phases, depth and budget
 

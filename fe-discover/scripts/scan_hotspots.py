@@ -35,27 +35,27 @@ SKIP_DIRS = {"node_modules", ".git", "dist", "build", "target", ".next", ".turbo
 
 
 def scan_with_rg(target: Path, pattern: str, max_matches: int) -> list[dict]:
-    cmd = ["rg", "--no-heading", "--line-number", "--color=never", "-e", pattern]
+    cmd = ["rg", "--no-config", "--sort", "path", "--no-heading", "--with-filename",
+           "--null", "--line-number", "--color=never", "-e", pattern]
     for g in GLOBS:
         cmd.extend(["-g", g])
     for d in SKIP_DIRS:
-        cmd.extend(["-g", f"!{d}/**"])
-    cmd.append(str(target))
+        cmd.extend(["-g", f"!**/{d}/**"])
+    cmd.extend(["--", str(target)])
     proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
     if proc.returncode not in (0, 1):
         raise RuntimeError(proc.stderr.strip() or f"rg failed with {proc.returncode}")
     matches = []
-    for line in proc.stdout.splitlines():
-        parts = line.split(":", 2)
-        if len(parts) == 3:
-            file_path, lineno, text = parts
-            matches.append({
-                "file": str(Path(file_path)),
-                "line": int(lineno),
-                "preview": text.strip()[:160],
-            })
-            if len(matches) >= max_matches:
-                break
+    # rg emits PATH NUL LINE:TEXT even for a single file. Paths may contain colons or newlines.
+    for match in re.finditer(r"([^\0]+)\0(\d+):(.*)\n?", proc.stdout):
+        file_path, lineno, text = match.groups()
+        matches.append({
+            "file": str(Path(file_path)),
+            "line": int(lineno),
+            "preview": text.strip()[:160],
+        })
+        if len(matches) >= max_matches:
+            break
     return matches
 
 
@@ -90,17 +90,19 @@ def scan(target: Path, max_per_category: int) -> dict:
     results = {}
     for name, pattern in CATEGORIES.items():
         hits = (
-            scan_with_rg(target, pattern, max_per_category)
+            scan_with_rg(target, pattern, max_per_category + 1)
             if use_rg
-            else scan_with_python(target, pattern, max_per_category)
+            else scan_with_python(target, pattern, max_per_category + 1)
         )
+        truncated = len(hits) > max_per_category
+        hits = hits[:max_per_category]
         by_file: dict[str, int] = {}
         for h in hits:
             by_file[h["file"]] = by_file.get(h["file"], 0) + 1
         top_files = sorted(by_file.items(), key=lambda kv: (-kv[1], kv[0]))[:15]
         results[name] = {
             "count": len(hits),
-            "truncated": len(hits) >= max_per_category,
+            "truncated": truncated,
             "top_files": [{"file": f, "hits": c} for f, c in top_files],
             "samples": hits[:40],
         }
@@ -117,6 +119,8 @@ def main() -> int:
     parser.add_argument("--max-per-category", type=int, default=200)
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args()
+    if args.max_per_category <= 0:
+        parser.error("--max-per-category must be positive")
 
     target = Path(args.target)
     if not target.exists():

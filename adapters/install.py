@@ -18,7 +18,7 @@ STATE = Path(os.getenv("XDG_STATE_HOME") or HOME / ".local/state") / "rust-engin
 RUST_SKILLS = sorted({p.split("/")[1] for p in LEGACY if p.startswith("skills/")} |
                      {"rust-" + Path(p).stem for p in LEGACY if p.startswith("commands/")})
 FE_COMMANDS = ["discover", "harden", "help", "perf", "remediate", "resume", "verify"]
-FE_SKILLS = sorted({"fe-engineering", "fe-performance"} | {"fe-" + c for c in FE_COMMANDS})
+FE_SKILLS = sorted({"fe-engineering", "fe-performance", "defect-remediation"} | {"fe-" + c for c in FE_COMMANDS})
 
 
 def selected_skills(harness):
@@ -171,7 +171,8 @@ def apply(args):
     if clients & {"codex", "opencode"}:
         other_roots = [Path(os.getenv("CODEX_HOME") or HOME / ".codex") / "skills",
                        HOME / ".claude/skills"]
-        if "opencode" not in clients:
+        # Only a Rust migration retires the legacy private copy of defect-remediation.
+        if "opencode" not in clients or args.harness == "fe":
             other_roots.append(CONFIG / "skills")
         for root in other_roots:
             for skill in selected_skills(args.harness):

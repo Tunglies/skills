@@ -20,11 +20,13 @@ Label and isolate the measurement layer explicitly; never substitute one layer's
 
 ## Workflow
 
+For a baseline alone, repeat the same workload on the identified version. Record absolute results, variability, correctness and a replay command. Stop there. Use paired runs and relative metrics only for a requested comparison with a real candidate.
+
 1. Define the objective, acceptance metric, representative workload (e.g., connection count, log rate, proxy group size), and target layer.
 2. Match harnesses, build profiles (never compare dev-mode React StrictMode against production bundles), datasets, visibility state, and OS/WebView runtime across baseline and candidate.
-3. Run repeated paired comparisons in alternating order (A/B/A/B). Capture raw outputs, build/revision identity, hardware/OS, and environment locally outside the checkout.
+3. For comparisons, balance run order across pairs (A/B, B/A). Capture raw outputs, build/revision identity, hardware/OS, and environment locally outside the checkout.
 4. Verify behavioral equivalence before recommending any optimization. Report inconclusive or noisy runs honestly; distinguish prepared-only harnesses from executed runs.
 
 ## Constraints and report
 
-Do not claim equivalence or speedup without executed paired measurements. Do not upload telemetry or alter functional semantics to game metrics. Record hardware, OS, Node/WebView/browser versions, build mode, workload, baseline/candidate identities, alternating run metrics, uncertainty, correctness checks, exact commands, local artifact paths, and limitations.
+Do not claim equivalence or speedup without executed paired measurements. Do not upload telemetry or alter functional semantics to game metrics. Record hardware, OS, Node/WebView/browser versions, build mode, workload, measured version identities, applicable run metrics, uncertainty, correctness checks, exact commands, local artifact paths, and limitations.
